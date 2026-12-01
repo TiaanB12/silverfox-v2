@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Silver Fox Pub &amp; Grill</title>
+<meta name="description" content="The Silver Fox Pub & Grill, 6 Pine Road, Nelson Mandela Bay. Steaks, ribs, burgers, pizza and cold beers. Book a table or order for collection.">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Rokkitt:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&family=Yellowtail&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.dataset.mode=localStorage.getItem('sf_mode')||'dark'}catch(e){document.documentElement.dataset.mode='dark'}</script>
+</head>
+<body>
+<header id="hdr">
+  <div class="nav">
+    <a class="brand" href="#top"><img src="img/logo.png" alt="">Silver Fox</a>
+    <nav aria-label="Main">
+      <a href="#about">About</a><a href="#company">Gallery</a><a href="#menu">Menu</a><a href="#book">Book</a><a href="#order" class="cartbtn">Order<b id="cartCount">0</b></a><a href="#visit">Find us</a>
+    </nav>
+    <button class="mode" id="modeBtn" type="button" aria-label="Switch to light mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
+      <span id="modeTxt">Lights on</span>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="lights hero-lights" aria-hidden="true"></div>
+  <!-- To use a video instead, swap this img for:
+       <video class="bgimg" src="video/hero.mp4" poster="img/bar.jpg" autoplay muted loop playsinline></video> -->
+  <img class="bgimg" src="img/bar.jpg" alt="">
+  <div class="wrap">
+    <img class="logo rise" src="img/logo.png" alt="Silver Fox Pub & Grill logo">
+    <h1 class="rise"><span id="greet">Welcome to</span>The Silver Fox Pub &amp; Grill</h1>
+    <p class="rise">Come on in, pull up a chair and make yourself at home. The beer is cold, the grill is hot, and whether it's your first visit or your fiftieth, Lee, Duncan and the whole team will greet you like family.</p>
+    <div class="cta rise">
+      <a class="btn" href="#book">Book a table</a>
+      <a class="btn ghost" href="#order">Order for collection</a>
+      <a class="btn ghost" href="#menu">See the menu</a>
+    </div>
+    <div class="pills rise">
+      <span class="pill"><span class="dot" id="openDot"></span><span id="openText">Open today</span></span>
+      <span class="pill" id="kitchenPill">Kitchen until 21:00</span>
+      <span class="pill">6 Pine Road, Nelson Mandela Bay</span>
+    </div>
+  </div>
+  <div class="neon" aria-hidden="true"><span>Good drinks</span><span>good company</span></div>
+</section>
+
+<div class="ticker" aria-label="What's on at the Silver Fox"><div class="track" id="ticker"></div></div>
+
+<section class="about brick" id="about">
+  <div class="wrap">
+    <div>
+      <h2>A local where everyone belongs</h2>
+      <p class="lead">Lee and Duncan opened the Silver Fox in December 2024 with one simple idea: a pub where good food, good drinks and friendly faces come together, and where great memories get made.</p>
+      <p>Two years on, that's still what we're about. Regulars come for the ice-cold beers, our brandy specials and proper pub grub: steaks, saucy ribs, burgers and loaded fries, plus pizzas and nachos made for sharing. But what keeps them coming back is the welcome. Walk through the door and someone will know your name by the second visit.</p>
+      <p>Come for a quick lunch, stay for the game, or settle in for the whole day. There's no rush here. Your table is yours for as long as you'd like it.</p>
+      <div class="birthday">This December we turn two. Thank you for the good company!</div>
+    </div>
+    <div class="mottos">
+      <div class="motto">Good food, good company<small>Pub classics done properly, at prices that don't break the bank.</small></div>
+      <div class="motto">Eat, drink, belong<small>Everyone's welcome: families, friends, first-timers and regulars.</small></div>
+      <div class="motto">Sip, savour, stay awhile<small>No time limits. Pull up a chair and stay as long as you like.</small></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="feats">
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 14h16l-1.5 6h-13zM7 14c0-4 2-8 5-8s5 4 5 8"/></svg><h3>From the grill</h3><p>Steaks, saucy pork ribs, surf &amp; turf and hearty burgers.</p></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 3 20h18z"/><circle cx="10" cy="14" r="1.3"/><circle cx="14" cy="16" r="1.3"/><circle cx="12" cy="10" r="1.3"/></svg><h3>Pizza &amp; nachos</h3><p>House pizzas, flatbreads and fully loaded nachos to share.</p></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h10v16H6zM16 8h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg><h3>Cold ones on tap</h3><p>Draught on tap, brandy specials and our Fox Tails cocktails.</p></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><h3>Music &amp; the big game</h3><p>Live music, theme nights and big matches on screen.</p></div>
+      <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg><h3>Little Foxes welcome</h3><p>Kiddies meals, and the venue is wheelchair accessible.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="company" class="glow" style="--gx:10%;--gy:10%">
+  <div class="lights fairy" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Good company</h2><p class="lead">Rugby days under the gazebo, theme nights, bucking bulls and plenty of cheers. This is what a day at the Fox looks like.</p></div>
+    </div>
+    <div class="bento">
+      <figure class="big"><img src="img/p-gazebo.jpg" alt="A group of friends in Springbok jerseys under a gazebo outside" loading="lazy"><figcaption>Match day with the crew</figcaption></figure>
+      <figure class="tall"><img src="img/p-cheers.jpg" alt="Friends in cowboy hats raising shots at a table" loading="lazy"><figcaption>Theme nights</figcaption></figure>
+      <figure class="tall"><img src="img/p-outside.jpg" alt="The busy outdoor seating area at sunset" loading="lazy"><figcaption>The outside deck</figcaption></figure>
+    </div>
+    <div class="bento" style="margin-top:12px">
+      <figure class="wide tall"><img src="img/p-bull.jpg" alt="Guests posing on an inflatable bucking bull" loading="lazy" style="object-position:50% 35%"><figcaption>Bucking bull, anyone?</figcaption></figure>
+      <figure class="wide tall"><img src="img/bar.jpg" alt="The Silver Fox bar with taps and hanging glasses" loading="lazy"><figcaption>Pull up a bar stool</figcaption></figure>
+    </div>
+    <div class="review">
+      <div class="coaster"><div class="score">4.5</div><div class="of">out of 5 stars</div><small>134 Google reviews</small></div>
+      <div class="rtext">
+        <blockquote>“Good quality food without breaking the bank.”<cite>Kevin, Google review</cite></blockquote>
+        <div class="tags"><span>Friendly staff</span><span>Great service</span><span>Live music</span><span>Cosy atmosphere</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="food" class="glow" style="--gx:85%;--gy:15%">
+  <div class="lights fairy" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Good food</h2><p class="lead">Proper pub grub from our kitchen: loaded pizzas, hearty plates, sharing platters and a potjie on the fire when the weather's right.</p></div>
+      <a class="btn ghost" href="#menu">Browse the menu</a>
+    </div>
+    <div class="bento">
+      <figure class="big"><img src="img/p-promo.jpg" alt="Friends at a table holding up Coco Rico giveaway bags" loading="lazy"><figcaption>Promo nights &amp; giveaways</figcaption></figure>
+      <figure class="tall"><img src="img/f-roast.jpg" alt="Roast meat with gravy, rice, roast potatoes and vegetables" loading="lazy"><figcaption>Hearty plates</figcaption></figure>
+      <figure class="tall"><img src="img/f-cocktail.jpg" alt="A layered cocktail with lime and cherry" loading="lazy"><figcaption>Fox Tails cocktails</figcaption></figure>
+    </div>
+    <div class="bento" style="margin-top:12px">
+      <figure class="wide tall"><img src="img/f-platters.jpg" alt="Wooden boards loaded with samoosas, chicken strips, meatballs and croissants" loading="lazy"><figcaption>Sharing platters</figcaption></figure>
+      <figure class="wide tall"><img src="img/f-potjie.jpg" alt="A potjie bubbling over coals on the lawn" loading="lazy" style="object-position:50% 80%"><figcaption>Potjie on the fire</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="specials glow" id="specials" style="--gx:20%;--gy:60%">
+  <div class="wrap">
+    <div>
+      <h2>Today's specials</h2>
+      <p>There's always something on special at the Silver Fox, and it changes every day. Check the board, or send us a quick WhatsApp to hear what's cooking today.</p>
+      <a class="btn" id="askSpecials" href="#">Ask about today's specials</a>
+    </div>
+    <div class="frame">
+      <div class="board" aria-live="polite">
+        <h3>On the board today</h3>
+        <ul id="specialsList"></ul>
+        <div class="pick">
+          <button class="chalkbtn" id="foxPick" type="button">Can't decide? Let the Fox pick</button>
+          <div id="pickOut"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="menu" class="woodhall">
+  <div class="lights" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="head">
+      <div><h2>The menu</h2><p class="lead">Add food to your order for collection, or have a browse before you visit. Drinks are served at the bar.</p></div>
+    </div>
+    <div class="tools">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="food">Food</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="drinks">Drinks</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search the menu, e.g. ribs" aria-label="Search the menu">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="foodPane"></div>
+    <div id="drinksPane" hidden></div>
+    <p class="foot">Ask your waitron for our in-house chilli sauce. Prices in South African Rand and may change.</p>
+  </div>
+</section>
+
+<section id="book" class="glow" style="--gx:80%;--gy:10%">
+  <div class="lights fairy" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Book a table</h2><p class="lead">Tell us when you'll arrive and pick your favourite spot. We'll hold the table for you, no deposit needed, and you can stay as long as you like.</p></div>
+    </div>
+    <div class="twocol">
+      <form class="panel" id="bookForm" novalidate>
+        <div class="field"><label for="bDate">Date</label><input id="bDate" type="date" required></div>
+        <div class="field"><label for="bTime">Arrival time</label><select id="bTime" required></select><span class="hint" id="bHours"></span></div>
+        <div class="field"><label for="bSize">Number of guests</label><input id="bSize" type="number" min="1" max="40" value="4" required><span class="hint" id="bSizeHint"></span></div>
+        <div class="field"><label for="bName">Your name</label><input id="bName" autocomplete="name" required></div>
+        <div class="field"><label for="bPhone">Cellphone number</label><input id="bPhone" type="tel" autocomplete="tel" placeholder="e.g. 082 123 4567" required></div>
+        <div class="field"><label for="bNote">Anything we should know? <span class="hint">(optional)</span></label><textarea id="bNote" rows="2" placeholder="Birthday, high chair, watching the rugby…"></textarea></div>
+        <button class="btn" type="submit" style="width:100%">Request booking</button>
+        <p class="hint">We hold your table for 45 minutes after your arrival time. On busy days it may be given to waiting guests after that.</p>
+      </form>
+      <div>
+        <div class="floor">
+          <div class="legend"><span><i></i>Fits your group</span><span><i class="fit"></i>Your pick</span><span><i class="no"></i>Too small</span></div>
+          <div class="plan" id="plan"></div>
+          <div class="picked" id="picked"></div>
+        </div>
+        <div class="confirm" id="bConfirm"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="order" class="glow" style="--gx:15%;--gy:20%">
+  <div class="wrap">
+    <div class="head">
+      <div><h2>Order for collection</h2><p class="lead">Build your order from the menu, choose a collection time and send it straight to us. The kitchen closes at 21:00, and we're not doing delivery just yet.</p></div>
+    </div>
+    <div class="ordergrid">
+      <div class="how">
+        <div><b>Pick your food</b><br>Tap “Add” on anything in the menu.</div>
+        <div><b>Choose a collection time</b><br>Let us know when you'll pop in, and we'll have it hot and ready.</div>
+        <div><b>Send it to us</b><br>Your order goes to the Silver Fox on WhatsApp. We'll reply to confirm, and you pay when you collect.</div>
+      </div>
+      <form class="panel" id="orderForm" novalidate>
+        <h3>Your order</h3>
+        <div id="cart"></div>
+        <div class="total"><span>Total</span><span id="cartTotal">R0</span></div>
+        <div class="field"><label for="oTime">Collection time (today)</label><select id="oTime"></select></div>
+        <div class="field"><label for="oName">Your name</label><input id="oName" autocomplete="name"></div>
+        <div class="field"><label for="oPhone">Cellphone number</label><input id="oPhone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="oNote">Notes <span class="hint">(pizza toppings, sauces, allergies)</span></label><textarea id="oNote" rows="2"></textarea></div>
+        <button class="btn" type="submit" style="width:100%" id="oSubmit">Review &amp; send order</button>
+        <div class="confirm" id="oConfirm"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="visit" id="visit">
+  <div class="lights fairy" aria-hidden="true"></div>
+  <div class="wrap">
+    <div>
+      <h2>Come say hello</h2>
+      <p>6 Pine Road<br>Nelson Mandela Bay, 6070</p>
+      <p><a href="https://www.google.com/maps/search/?api=1&query=The+Silver+Fox+Pub+%26+Grill+6+Pine+Road+Nelson+Mandela+Bay">Get directions</a></p>
+      <p>Call or WhatsApp: <a href="tel:+27678783063">067 878 3063</a></p>
+      <p class="hint">Wheelchair accessible</p>
+    </div>
+    <div>
+      <h3>Opening hours</h3>
+      <table class="hours" id="hours"></table>
+      <p class="hint">The kitchen closes at 21:00. Late breakfast is served 10:00–13:00. On Fridays and Saturdays the bar usually closes between midnight and 02:00.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <img src="img/logo.png" alt="">
+  <div>The Silver Fox Pub &amp; Grill · Good drinks, good company</div>
+  <div>© <span id="yr"></span> The Silver Fox · Please drink responsibly. Not for sale to persons under the age of 18.</div>
+</footer>
+
+<!-- Photo viewer (opens when you tap a gallery photo) -->
+<div class="lightbox" id="lb" hidden>
+  <button class="lbx" id="lbClose" type="button" aria-label="Close photo">×</button>
+  <button class="lbn prev" id="lbPrev" type="button" aria-label="Previous photo">‹</button>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="lbn next" id="lbNext" type="button" aria-label="Next photo">›</button>
+</div>
+
+<!-- Basket: floating button + slide-out drawer -->
+<button class="cartfab" id="cartFab" type="button" aria-label="Open your order" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+  <span class="cnt" id="fabCount">0</span><span id="fabTotal">R0</span>
+</button>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Your order" aria-hidden="true">
+  <div class="dhead"><h3>Your order</h3><button class="dclose" id="drawerClose" type="button" aria-label="Close your order">×</button></div>
+  <p class="dnote">Food only. Drinks are ordered at the bar.</p>
+  <div class="dlist" id="dlist"></div>
+  <div class="dfoot">
+    <div class="total"><span>Total</span><span id="dTotal">R0</span></div>
+    <a class="btn" id="checkout" href="#order">Checkout</a>
+    <button class="btn ghost" id="keepBrowsing" type="button">Keep browsing</button>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+<script src="js/menu.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
