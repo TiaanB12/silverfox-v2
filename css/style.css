@@ -393,3 +393,10 @@ section:not(.hero) h2::after{content:"";display:block;width:110px;height:7px;mar
 /* hide the basket drawer completely (shadow too) while it's closed */
 .drawer{visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
 .drawer.open{visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+
+/* ===== Database update: booked tables and confirmation boxes ===== */
+.t.taken{border-style:dashed;border-color:#7a4a40;background:repeating-linear-gradient(-45deg,rgba(200,90,70,.12) 0 6px,transparent 6px 12px);color:#b98a80;cursor:not-allowed}
+.t.taken small{color:#c98b7d;font-weight:700}
+.confirm p{margin:6px 0}
+.board li small{font:500 19px Caveat,cursive;color:#d9d2c3}
+.legend i.booked{border:1.5px dashed #7a4a40;background:repeating-linear-gradient(-45deg,rgba(200,90,70,.25) 0 3px,transparent 3px 6px)}

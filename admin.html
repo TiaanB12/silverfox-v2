@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Silver Fox Staff Dashboard</title>
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rokkitt:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+<script>try{document.documentElement.dataset.mode=localStorage.getItem('sf_mode')||'dark'}catch(e){document.documentElement.dataset.mode='dark'}</script>
+</head>
+<body>
+
+<!-- ===== Login / first-time setup ===== -->
+<main id="loginView" class="login" hidden>
+  <form class="card loginCard" id="loginForm" novalidate>
+    <img src="img/logo.png" alt="Silver Fox logo" class="loginLogo">
+    <h1 id="loginTitle">Staff login</h1>
+    <p class="muted" id="loginHint">Log in to see today's bookings and orders.</p>
+    <div class="field" id="displayField" hidden><label for="lDisplay">Your name</label><input id="lDisplay" autocomplete="name" placeholder="e.g. Lee"></div>
+    <div class="field"><label for="lUser">Username</label><input id="lUser" autocomplete="username" autocapitalize="none"></div>
+    <div class="field"><label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password"></div>
+    <button class="btn wide" type="submit" id="loginBtn">Log in</button>
+    <p class="error" id="loginError" role="alert"></p>
+    <p class="muted small"><a href="index.html">← Back to the website</a></p>
+  </form>
+</main>
+
+<!-- ===== Dashboard ===== -->
+<div id="appView" hidden>
+  <header class="top">
+    <a class="brand" href="index.html"><img src="img/logo.png" alt="">Silver Fox <span>Staff</span></a>
+    <nav class="tabs" role="tablist">
+      <button class="tab" data-tab="bookings" aria-selected="true">Bookings <b id="cntBookings"></b></button>
+      <button class="tab" data-tab="orders" aria-selected="false">Orders <b id="cntOrders"></b></button>
+      <button class="tab" data-tab="menu" aria-selected="false">Menu</button>
+      <button class="tab" data-tab="specials" aria-selected="false">Specials</button>
+      <button class="tab" data-tab="staff" aria-selected="false">Staff</button>
+    </nav>
+    <div class="who"><span id="whoName"></span><button class="btn ghost small" id="logoutBtn" type="button">Log out</button></div>
+  </header>
+
+  <main class="wrap">
+    <!-- Bookings -->
+    <section id="tab-bookings" class="panel">
+      <div class="bar">
+        <h2>Bookings</h2>
+        <div class="dayPick">
+          <button class="btn ghost small" type="button" data-shift="bookings" data-days="-1" aria-label="Previous day">‹</button>
+          <input type="date" id="bookingsDate" aria-label="Bookings date">
+          <button class="btn ghost small" type="button" data-shift="bookings" data-days="1" aria-label="Next day">›</button>
+          <button class="btn ghost small" type="button" data-today="bookings">Today</button>
+        </div>
+      </div>
+      <div class="stats" id="bookingStats"></div>
+      <div class="list" id="bookingsList"></div>
+    </section>
+
+    <!-- Orders -->
+    <section id="tab-orders" class="panel" hidden>
+      <div class="bar">
+        <h2>Collection orders</h2>
+        <div class="dayPick">
+          <button class="btn ghost small" type="button" data-shift="orders" data-days="-1" aria-label="Previous day">‹</button>
+          <input type="date" id="ordersDate" aria-label="Orders date">
+          <button class="btn ghost small" type="button" data-shift="orders" data-days="1" aria-label="Next day">›</button>
+          <button class="btn ghost small" type="button" data-today="orders">Today</button>
+        </div>
+      </div>
+      <div class="stats" id="orderStats"></div>
+      <div class="list" id="ordersList"></div>
+    </section>
+
+    <!-- Menu -->
+    <section id="tab-menu" class="panel" hidden>
+      <div class="bar">
+        <h2>Menu</h2>
+        <input type="search" id="menuSearch" class="search" placeholder="Find a dish…" aria-label="Find a dish">
+      </div>
+      <p class="muted">Change a price or name and press <b>Save</b>. Untick <b>Available</b> to hide a dish from the website for a while (for example when it's sold out).</p>
+      <div id="menuList"></div>
+    </section>
+
+    <!-- Specials -->
+    <section id="tab-specials" class="panel" hidden>
+      <div class="bar"><h2>Specials</h2></div>
+      <form class="card specialForm" id="specialForm" novalidate>
+        <h3 id="specialFormTitle">Add a special</h3>
+        <div class="grid">
+          <div class="field"><label for="spTitle">Name</label><input id="spTitle" placeholder="e.g. Rump & chips"></div>
+          <div class="field"><label for="spPrice">Price</label><input id="spPrice" placeholder="e.g. R99"></div>
+          <div class="field span2"><label for="spDesc">Description <span class="muted">(optional)</span></label><input id="spDesc" placeholder="e.g. 300g rump, chips and a cold Castle"></div>
+          <div class="field"><label for="spStart">From</label><input id="spStart" type="date"></div>
+          <div class="field"><label for="spEnd">Until</label><input id="spEnd" type="date"></div>
+          <label class="check"><input type="checkbox" id="spActive" checked> Show on the website</label>
+        </div>
+        <div class="acts">
+          <button class="btn" type="submit" id="spSave">Add special</button>
+          <button class="btn ghost" type="button" id="spCancel" hidden>Cancel editing</button>
+        </div>
+      </form>
+      <div class="list" id="specialsList"></div>
+    </section>
+
+    <!-- Staff -->
+    <section id="tab-staff" class="panel" hidden>
+      <div class="bar"><h2>Staff accounts</h2></div>
+      <form class="card specialForm" id="staffForm" novalidate>
+        <h3>Add a staff member</h3>
+        <div class="grid">
+          <div class="field"><label for="stName">Name</label><input id="stName" placeholder="e.g. Duncan"></div>
+          <div class="field"><label for="stUser">Username</label><input id="stUser" autocapitalize="none" placeholder="e.g. duncan"></div>
+          <div class="field"><label for="stPass">Password</label><input id="stPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+        </div>
+        <div class="acts"><button class="btn" type="submit">Create account</button></div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/admin.js"></script>
+</body>
+</html>

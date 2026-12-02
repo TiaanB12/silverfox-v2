@@ -2,6 +2,12 @@
 /* ===== Silver Fox website logic: opening hours, menu display, basket, bookings ===== */
 /* ===== Settings: change these in one place ===== */
 const PHONE_WA = '27678783063';          // WhatsApp number in international format, no +
+// The Silver Fox API (bookings, orders, menu and specials database).
+// On your laptop it talks to the API running in Visual Studio. Once the API is online,
+// put its address in ONLINE_API, e.g. 'https://silverfox-api.azurewebsites.net'.
+// Leave ONLINE_API empty and the live website keeps using WhatsApp, like before.
+const ONLINE_API = '';
+const API_BASE = ['localhost','127.0.0.1'].includes(location.hostname) ? 'http://localhost:5119' : ONLINE_API;
 // Opening hours, Sunday first. close "late" = bar closes between 00:00 and 02:00.
 // kitchen = last time food is served; lastBook = latest booking arrival time.
 const HOURS = [
@@ -33,6 +39,15 @@ const store = { get(k,d){ try{ return JSON.parse(localStorage.getItem('sf_'+k)) 
 const pad = n => String(n).padStart(2,'0');
 const toMin = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
 const fmt = m => pad(Math.floor(m/60)%24)+':'+pad(m%60);
+// Talk to the Silver Fox API. Throws an error with .status and .message if something goes wrong.
+async function api(path, opts={}){
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),8000);
+  try{
+    const r=await fetch(API_BASE+path,{...opts,signal:ctrl.signal,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
+    if(!r.ok){ let m=''; try{ const j=await r.json(); m=j.message||j.title||''; }catch(e){} throw Object.assign(new Error(m||('Error '+r.status)),{status:r.status}); }
+    return r.status===204 ? null : r.json();
+  }finally{ clearTimeout(timer); }
+}
 
 $('#yr').textContent = new Date().getFullYear();
 const hdr=$('#hdr'); const onScroll=()=>hdr.classList.toggle('solid',scrollY>40); addEventListener('scroll',onScroll,{passive:true}); onScroll();
@@ -57,11 +72,13 @@ $('#specialsList').innerHTML = SPECIALS.length
 $('#askSpecials').href = wa("Hi Silver Fox! What are today's specials?");
 
 /* ===== Menu ===== */
+// Starts with the built-in menu from menu.js; replaced by the database menu when the API answers.
+const MENU = { food: FOOD, drinks: DRINKS, live: false };
 let cart = store.get('cart', []);
 const foodPane=$('#foodPane'), drinksPane=$('#drinksPane'), chips=$('#chips');
 function renderFood(q=''){
   q=q.trim().toLowerCase();
-  foodPane.innerHTML = FOOD.map((cat,ci)=>{
+  foodPane.innerHTML = MENU.food.map((cat,ci)=>{
     const items = cat.items.map((it,ii)=>({it,ii})).filter(({it})=>!q || (it.n+' '+(it.d||'')+' '+cat.name).toLowerCase().includes(q));
     if(!items.length) return '';
     return `<div class="cat" id="cat-${cat.id}"><h3>${esc(cat.name)}</h3>${cat.note?`<p class="catnote">${esc(cat.note)}</p>`:''}<div class="items">${items.map(({it,ii})=>{
@@ -74,14 +91,14 @@ function renderFood(q=''){
 }
 function renderDrinks(q=''){
   q=q.trim().toLowerCase();
-  drinksPane.innerHTML = '<div class="drinknote">Drinks are ordered at the bar, so they can\'t be added to a collection order.</div><div class="drinks">'+DRINKS.map(c=>{
+  drinksPane.innerHTML = '<div class="drinknote">Drinks are ordered at the bar, so they can\'t be added to a collection order.</div><div class="drinks">'+MENU.drinks.map(c=>{
     const its=c.items.filter(x=>!q||(x[0]+' '+c.name).toLowerCase().includes(q));
     return its.length?`<div class="dcat tilt"><h3>${esc(c.name)}</h3>${its.map(x=>`<div class="dl"><span>${esc(x[0])}</span><i class="dots"></i><span class="price">${R(x[1])}</span></div>`).join('')}</div>`:'';
   }).join('')+'</div>';
 }
 let tab='food';
 function renderChips(){
-  const list = tab==='food' ? FOOD.map(c=>[c.id,c.name]) : [];
+  const list = tab==='food' ? MENU.food.map(c=>[c.id,c.name]) : [];
   chips.innerHTML = list.map(([id,n])=>`<button class="chip" data-jump="${id}">${esc(n)}</button>`).join('');
   chips.hidden = !list.length;
 }
@@ -96,12 +113,13 @@ $('#search').addEventListener('input',e=>{ renderFood(e.target.value); renderDri
 renderFood(); renderDrinks(); renderChips(); // draw the menu straight away, before anything else can go wrong
 foodPane.addEventListener('click',e=>{
   const b=e.target.closest('[data-add]'); if(!b) return;
-  const [ci,ii]=b.dataset.add.split('-').map(Number), it=FOOD[ci].items[ii], card=b.closest('.item');
+  const [ci,ii]=b.dataset.add.split('-').map(Number), it=MENU.food[ci].items[ii], card=b.closest('.item');
   let name=it.n, price=it.p;
+  const meta={itemId:it.id};   // database id (only when the menu came from the API)
   const vs=card.querySelector('[data-v]'), cs=card.querySelector('[data-c]');
-  if(vs){ const v=it.v[+vs.value]; name+=' ('+v[0]+')'; price=v[1]; }
-  if(cs){ name+=' – '+cs.value; }
-  addToCart(name,price);
+  if(vs){ const v=it.v[+vs.value]; name+=' ('+v[0]+')'; price=v[1]; meta.optionId=v[2]; }
+  if(cs){ name+=' – '+cs.value; meta.choice=cs.value; }
+  addToCart(name,price,meta);
 });
 
 /* ===== Cart & order ===== */
@@ -129,9 +147,9 @@ $('#cart').addEventListener('click',cartClick);
 $('#dlist').addEventListener('click',cartClick);
 
 // Add a dish to the basket, then slide the basket open so you can see it
-function addToCart(name,price){
+function addToCart(name,price,meta={}){
   let i=cart.findIndex(x=>x.name===name);
-  if(i>-1) cart[i].qty++; else { cart.push({name,price,qty:1}); i=cart.length-1; }
+  if(i>-1) cart[i].qty++; else { cart.push({name,price,qty:1,...meta}); i=cart.length-1; }
   justAdded=i; saveCart(); openDrawer();
   const fab=$('#cartFab'); fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump');
 }
@@ -163,22 +181,54 @@ function confirmBox(box,title,msg,extra){
   box.querySelector('[data-copy]').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText(msg); toast('Message copied'); }catch(e){ toast('Copy not available here'); } });
   box.classList.add('show'); box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+// A green "done" box with a few lines of text (used when the API saved a booking or order)
+function doneBox(box,title,lines){
+  box.innerHTML='<h3></h3>'+lines.map(()=>'<p></p>').join('');
+  box.querySelector('h3').textContent=title;
+  box.querySelectorAll('p').forEach((p,i)=>p.textContent=lines[i]);
+  box.classList.add('show'); box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 $('#orderForm').addEventListener('submit',e=>{
   e.preventDefault();
   const name=$('#oName').value.trim(), phone=$('#oPhone').value.trim(), time=$('#oTime').value;
   if(!cart.length) return toast('Add some food first');
   if(!name||!phone) return toast('Please add your name and number');
   if(!time) return toast("Sorry, the kitchen is closed for today");
-  const plat=FOOD.find(c=>c.id==='platter').items.map(i=>i.n);
+  const platCat=MENU.food.find(c=>/platter/i.test(c.name)), plat=platCat?platCat.items.map(i=>i.n):[];
   const platCount=cart.filter(x=>plat.includes(x.name)).reduce((a,x)=>a+x.qty,0);
   if(platCount===1) return toast('Platters need at least 2 items');
-  const tot=cart.reduce((a,x)=>a+x.qty*x.price,0);
-  const msg=`Hi Silver Fox! I'd like to place an order for COLLECTION.\n\n${cart.map(x=>`${x.qty} × ${x.name} – ${R(x.price*x.qty)}`).join('\n')}\n\nTotal: ${R(tot)}\nCollection time: today at ${time}\nName: ${name}\nPhone: ${phone}${$('#oNote').value.trim()?'\nNotes: '+$('#oNote').value.trim():''}`;
-  confirmBox($('#oConfirm'),'Almost done!',msg,"Tap “Send on WhatsApp” to send this order to us. We'll reply to confirm, and you pay when you collect.");
+  sendOrder(name,phone,time);
 });
+async function sendOrder(name,phone,time){
+  const note=$('#oNote').value.trim();
+  // 1. Save the order in the database (if the API is running and every dish has a database id)
+  if(API_BASE && MENU.live && cart.every(x=>x.itemId)){
+    const btn=$('#oSubmit'); btn.disabled=true; btn.textContent='Sending your order…';
+    try{
+      const res=await api('/api/orders',{method:'POST',body:JSON.stringify({
+        name, phone, collectionTime:time, note,
+        items:cart.map(x=>({itemId:x.itemId, optionId:x.optionId??null, choice:x.choice??null, quantity:x.qty}))
+      })});
+      cart=[]; saveCart(); $('#oNote').value='';
+      doneBox($('#oConfirm'),`Order ${res.reference} received!`,[
+        `Thanks ${name}! Your food will be ready to collect at ${res.collectionTime}.`,
+        `Total: ${R(res.total)}. You pay when you collect.`,
+        'Questions? Call or WhatsApp us on 067 878 3063.'
+      ]);
+      return;
+    }catch(err){
+      if(err.status && err.status<500){ toast(err.message||'Please check your order'); return; }
+      // The API is down: carry on with WhatsApp below
+    }finally{ btn.disabled=!cart.length; btn.textContent='Review & send order'; }
+  }
+  // 2. Fallback: send the order on WhatsApp
+  const tot=cart.reduce((a,x)=>a+x.qty*x.price,0);
+  const msg=`Hi Silver Fox! I'd like to place an order for COLLECTION.\n\n${cart.map(x=>`${x.qty} × ${x.name} – ${R(x.price*x.qty)}`).join('\n')}\n\nTotal: ${R(tot)}\nCollection time: today at ${time}\nName: ${name}\nPhone: ${phone}${note?'\nNotes: '+note:''}`;
+  confirmBox($('#oConfirm'),'Almost done!',msg,"Tap “Send on WhatsApp” to send this order to us. We'll reply to confirm, and you pay when you collect.");
+}
 
 /* ===== Booking ===== */
-let picked=null;
+let picked=null, booked=new Set();   // booked = table codes already taken on the chosen date
 const bDate=$('#bDate'), bTime=$('#bTime'), bSize=$('#bSize');
 { const t=new Date(); const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   bDate.min=iso(t); const max=new Date(t); max.setDate(max.getDate()+60); bDate.max=iso(max); bDate.value=iso(t); }
@@ -193,17 +243,26 @@ function fillTimes(){
 function renderPlan(){
   const size=+bSize.value||1;
   $('#bSizeHint').textContent = size>10 ? "Big group? We can join tables outside. Pick a large table, or call us and we'll sort it out." : '';
-  if(picked){ const t=ZONES.flatMap(z=>z.tables).find(t=>t[0]===picked); if(t && t[1]<size && size<=10) picked=null; }
+  if(picked){ const t=ZONES.flatMap(z=>z.tables).find(t=>t[0]===picked); if((t && t[1]<size && size<=10) || booked.has(picked)) picked=null; }
   $('#plan').innerHTML = ZONES.map(z=>`<div class="zone ${z.cls}"><h4>${esc(z.name)} <small>${esc(z.sub)}</small></h4><div class="tables">${z.counter?`<div class="counter">${esc(z.counter)}</div>`:''}${z.tables.map(([id,cap,shape])=>{
-      const fits = cap>=size || size>10;
-      const cls=['t',shape||'',cap>=6&&!shape?'w'+cap:'',picked===id?'sel':''].join(' ');
-      return `<button type="button" class="${cls}" data-t="${id}" ${fits?'':'disabled'} aria-pressed="${picked===id}" aria-label="Table ${id}, seats ${cap}">${id}<small>${cap} seats</small></button>`;
+      const fits = cap>=size || size>10, taken=booked.has(id);
+      const cls=['t',shape||'',cap>=6&&!shape?'w'+cap:'',picked===id?'sel':'',taken?'taken':''].join(' ');
+      return `<button type="button" class="${cls}" data-t="${id}" ${fits&&!taken?'':'disabled'} aria-pressed="${picked===id}" aria-label="Table ${id}, seats ${cap}${taken?', already booked':''}">${id}<small>${taken?'Booked':cap+' seats'}</small></button>`;
     }).join('')}</div></div>`).join('');
   const z=picked && ZONES.find(z=>z.tables.some(t=>t[0]===picked));
   $('#picked').textContent = picked ? `You picked table ${picked} in the ${z.name.toLowerCase()}. Tap it again to unselect.` : "No table picked yet: we'll choose the best one for you.";
 }
 $('#plan').addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b||b.disabled) return; picked = picked===b.dataset.t ? null : b.dataset.t; renderPlan(); });
-bDate.addEventListener('change',fillTimes); bSize.addEventListener('input',renderPlan);
+bDate.addEventListener('change',()=>{ fillTimes(); loadAvailability(); });
+// Ask the API which tables are already booked on the chosen date
+async function loadAvailability(){
+  if(!API_BASE || !bDate.value) return;
+  try{
+    const res=await api('/api/tables/availability?date='+encodeURIComponent(bDate.value));
+    booked=new Set(res.bookedTables||[]);
+  }catch(e){ booked=new Set(); }
+  renderPlan();
+} bSize.addEventListener('input',renderPlan);
 $('#bName').value=store.get('oName',''); $('#bPhone').value=store.get('oPhone','');
 $('#bookForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -212,11 +271,37 @@ $('#bookForm').addEventListener('submit',e=>{
   if(!size||size<1) return toast('How many guests are coming?');
   if(!name||!phone) return toast('Please add your name and number');
   store.set('oName',name); store.set('oPhone',phone);
+  sendBooking(name,phone,size);
+});
+async function sendBooking(name,phone,size){
+  const note=$('#bNote').value.trim();
+  // 1. Save the booking in the database (if the API is running)
+  if(API_BASE){
+    const btn=$('#bookForm button[type=submit]'); btn.disabled=true; btn.textContent='Booking your table…';
+    try{
+      const res=await api('/api/bookings',{method:'POST',body:JSON.stringify({
+        date:bDate.value, time:bTime.value, guests:size, tableCode:picked, name, phone, note
+      })});
+      const when=dateObj().toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'});
+      doneBox($('#bConfirm'),`Booking ${res.reference} received!`,[
+        `Thanks ${name}! We've got you down for ${res.guests} on ${when} at ${res.time}${res.tableCode?`, table ${res.tableCode}`:''}.`,
+        "We'll confirm on WhatsApp or by phone. We hold your table for 45 minutes after your arrival time.",
+        'Need to change it? Call or WhatsApp us on 067 878 3063.'
+      ]);
+      $('#bNote').value=''; picked=null; loadAvailability();
+      return;
+    }catch(err){
+      if(err.status===409){ toast(err.message||'That table is already booked'); loadAvailability(); return; }
+      if(err.status && err.status<500){ toast(err.message||'Please check your booking details'); return; }
+      // The API is down: carry on with WhatsApp below
+    }finally{ btn.disabled=false; btn.textContent='Request booking'; }
+  }
+  // 2. Fallback: send the booking on WhatsApp
   const d=dateObj().toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'});
   const z=picked && ZONES.find(z=>z.tables.some(t=>t[0]===picked));
-  const msg=`Hi Silver Fox! I'd like to book a table.\n\nDate: ${d}\nArriving: ${bTime.value}\nGuests: ${size}\nTable: ${picked?picked+' ('+z.name+')':'No preference'}\nName: ${name}\nPhone: ${phone}${$('#bNote').value.trim()?'\nNote: '+$('#bNote').value.trim():''}`;
+  const msg=`Hi Silver Fox! I'd like to book a table.\n\nDate: ${d}\nArriving: ${bTime.value}\nGuests: ${size}\nTable: ${picked?picked+' ('+z.name+')':'No preference'}\nName: ${name}\nPhone: ${phone}${note?'\nNote: '+note:''}`;
   confirmBox($('#bConfirm'),'Nearly there!',msg,"Tap “Send on WhatsApp” to send your booking to us. We'll confirm your table and hold it for 45 minutes after your arrival time.");
-});
+}
 
 /* ===== Bar theme features ===== */
 
@@ -267,9 +352,9 @@ function drawLights(){
 
 // 4. "Let the Fox pick": a random dish from the menu
 function foxPick(){
-  const cats=FOOD.filter(c=>c.id!=='extras');
+  const cats=MENU.food.filter(c=>!/extra/i.test(c.name));
   const cat=cats[Math.floor(Math.random()*cats.length)];
-  const ci=FOOD.indexOf(cat), ii=Math.floor(Math.random()*cat.items.length), it=cat.items[ii];
+  const it=cat.items[Math.floor(Math.random()*cat.items.length)];
   const price = it.v ? it.v[0][1] : it.p;
   const label = it.n + (it.v ? ' ('+it.v[0][0]+')' : '');
   const out=$('#pickOut');
@@ -278,7 +363,7 @@ function foxPick(){
   out.querySelector('.desc').textContent = it.d || cat.name;
   out.querySelector('button').addEventListener('click',()=>{
     const name = label + (it.c ? ' – '+it.c[0] : '');
-    addToCart(name,price);
+    addToCart(name,price,{itemId:it.id, optionId:it.v?it.v[0][2]:undefined, choice:it.c?it.c[0]:undefined});
   });
 }
 $('#foxPick').addEventListener('click',foxPick);
@@ -311,10 +396,10 @@ if('IntersectionObserver' in window){
   document.querySelectorAll('section:not(.hero) > .wrap').forEach(w=>{ w.classList.add('reveal'); io.observe(w); });
 }
 
-// 7. Smooth fade when the menu changes (tabs and search)
+// 8. Smooth fade when the menu changes (tabs and search)
 function fadeIn(el){ el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
 
-// 8. Menu "you are here": highlights the category tag for the part of the menu you're looking at
+// 9. Menu "you are here": highlights the category tag for the part of the menu you're looking at
 let spyIO;
 function spy(){
   if(!('IntersectionObserver' in window)) return;
@@ -328,7 +413,7 @@ function spy(){
   document.querySelectorAll('#foodPane .cat').forEach(c=>spyIO.observe(c));
 }
 
-// 9. Light / dark mode ("Lights on" / "Lights off"), remembered for next time
+// 10. Light / dark mode ("Lights on" / "Lights off"), remembered for next time
 function setMode(m){
   document.documentElement.dataset.mode=m;
   try{ localStorage.setItem('sf_mode',m); }catch(e){}
@@ -338,7 +423,7 @@ function setMode(m){
 $('#modeBtn').addEventListener('click',()=>setMode(document.documentElement.dataset.mode==='dark'?'light':'dark'));
 setMode(document.documentElement.dataset.mode||'dark');
 
-// 10. Warm yellow glow that follows the mouse, and cards that tilt and light up under it
+// 11. Warm yellow glow that follows the mouse, and cards that tilt and light up under it
 if(matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches){
   const glow=$('#cursorGlow'); let gx=-500, gy=-500, raf=0;
   document.body.classList.add('has-glow');
@@ -362,8 +447,43 @@ if(matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:
   },{passive:true});
 }
 
+// 12. Load the menu and today's specials from the database (if the API is running)
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+async function loadFromApi(){
+  if(!API_BASE) return;
+  try{
+    const cats=await api('/api/menu');
+    const food=[], drinks=[];
+    cats.forEach(c=>{
+      if(c.menuType==='Food'){
+        food.push({id:slug(c.name), name:c.name, note:c.description||'', items:c.items.map(i=>{
+          const sizes=i.options.filter(o=>o.type==='Size'), choices=i.options.filter(o=>o.type==='Choice');
+          const it={id:i.id, n:i.name, d:i.description||''};
+          if(sizes.length) it.v=sizes.map(o=>[o.label,o.price,o.id]); else it.p=i.price;
+          if(choices.length) it.c=choices.map(o=>o.label);
+          return it;
+        })});
+      } else {
+        drinks.push({name:c.name, items:c.items.map(i=>[i.name,i.price])});
+      }
+    });
+    if(food.length){
+      MENU.food=food; MENU.drinks=drinks; MENU.live=true;
+      renderFood($('#search').value); renderDrinks($('#search').value); renderChips(); spy();
+    }
+  }catch(e){ console.info('Silver Fox API not reachable, using the built-in menu.'); return; }
+
+  try{
+    const specials=await api('/api/specials/today');
+    if(specials.length){
+      $('#specialsList').innerHTML = specials.map(s=>`<li><span>${esc(s.title)}${s.description?`<br><small>${esc(s.description)}</small>`:''}</span><span class="price">${esc(s.priceText||'')}</span></li>`).join('');
+    }
+  }catch(e){}
+  loadAvailability();
+}
+
 greeting(); buildTicker(); drawLights();
 let lightsT; addEventListener('resize',()=>{ clearTimeout(lightsT); lightsT=setTimeout(drawLights,200); });
 
-fillTimes(); renderPlan(); renderFood(); renderDrinks(); renderChips(); renderCart(); spy();
+fillTimes(); renderPlan(); renderFood(); renderDrinks(); renderChips(); renderCart(); spy(); loadFromApi();
 }
