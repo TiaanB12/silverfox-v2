@@ -41,7 +41,7 @@ const toMin = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
 const fmt = m => pad(Math.floor(m/60)%24)+':'+pad(m%60);
 // Talk to the Silver Fox API. Throws an error with .status and .message if something goes wrong.
 async function api(path, opts={}){
-  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),8000);
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),opts.method?30000:12000);   // online the API can take a few seconds to wake up
   try{
     const r=await fetch(API_BASE+path,{...opts,signal:ctrl.signal,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
     if(!r.ok){ let m=''; try{ const j=await r.json(); m=j.message||j.title||''; }catch(e){} throw Object.assign(new Error(m||('Error '+r.status)),{status:r.status}); }
