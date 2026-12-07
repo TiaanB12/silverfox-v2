@@ -28,14 +28,24 @@
 </header>
 
 <main id="top">
-<section class="hero">
-  <div class="lights hero-lights" aria-hidden="true"></div>
-  <!-- To use a video instead, swap this img for:
-       <video class="bgimg" src="video/hero.mp4" poster="img/bar.jpg" autoplay muted loop playsinline></video> -->
-  <img class="bgimg" src="img/bar.jpg" alt="">
+<!-- ===== The entrance: start outside, scroll through the front door into the bar ===== -->
+<section class="entry" id="entry" aria-label="Welcome to the Silver Fox">
+  <div class="stage" id="stage">
+    <div class="layer inside" id="inside"><img src="img/s-bar-inside.jpg" alt="Inside the Silver Fox: the bar with its big gear wheel and copper lights"></div>
+    <div class="layer outside" id="outside"><img src="img/s-entrance.jpg" alt="The Silver Fox entrance with its sign: Where every hour is happy hour"></div>
+    <div class="shade" id="shade"></div>
+    <div class="lights hero-lights" aria-hidden="true"></div>
+
+    <div class="outcopy" id="outcopy">
+      <p class="kicker">6 Pine Road · Nelson Mandela Bay</p>
+      <h1 class="bigline">Where every hour<br><em>is happy hour</em></h1>
+      <p class="scrollhint"><span class="mouse"></span>Scroll to step inside</p>
+    </div>
+
+    <div class="hero incopy" id="incopy">
   <div class="wrap">
     <img class="logo rise" src="img/logo.png" alt="Silver Fox Pub & Grill logo">
-    <h1 class="rise"><span id="greet">Welcome to</span>The Silver Fox Pub &amp; Grill</h1>
+    <h2 class="h1like rise"><span id="greet">Welcome to</span>The Silver Fox Pub &amp; Grill</h2>
     <p class="rise">Come on in, pull up a chair and make yourself at home. The beer is cold, the grill is hot, and whether it's your first visit or your fiftieth, Lee, Duncan and the whole team will greet you like family.</p>
     <div class="cta rise">
       <a class="btn" href="#book">Book a table</a>
@@ -48,7 +58,10 @@
       <span class="pill">6 Pine Road, Nelson Mandela Bay</span>
     </div>
   </div>
-  <div class="neon" aria-hidden="true"><span>Good drinks</span><span>good company</span></div>
+      <div class="neon" aria-hidden="true"><span>Good drinks</span><span>good company</span></div>
+    </div>
+    <button class="skip" id="skipIntro" type="button">Skip the walk in ↓</button>
+  </div>
 </section>
 
 <div class="ticker" aria-label="What's on at the Silver Fox"><div class="track" id="ticker"></div></div>
@@ -147,48 +160,134 @@
   <div class="lights" aria-hidden="true"></div>
   <div class="wrap">
     <div class="head">
-      <div><h2>The menu</h2><p class="lead">Add food to your order for collection, or have a browse before you visit. Drinks are served at the bar.</p></div>
+      <div><h2>Explore our menu</h2><p class="lead">Pub classics, done properly. Open a category to see what's cooking, add food to your order for collection, or just have a browse before you visit.</p></div>
     </div>
-    <div class="tools">
-      <div class="tabs" role="tablist">
-        <button class="tab" role="tab" aria-selected="true" data-tab="food">Food</button>
-        <button class="tab" role="tab" aria-selected="false" data-tab="drinks">Drinks</button>
+    <div class="menulayout">
+      <!-- the big photo changes with the category you open or hover over -->
+      <figure class="menuvis" id="menuVis" aria-hidden="true">
+        <img class="on" id="mvA" src="img/s-bar-inside.jpg" alt="">
+        <img id="mvB" alt="">
+        <figcaption><b id="mvTitle">Explore our menu</b><span id="mvNote">Open a category to see the dishes. Tap “Add” to order for collection.</span></figcaption>
+      </figure>
+      <div class="menuright">
+        <div class="tools">
+          <div class="tabs" role="tablist">
+            <button class="tab" role="tab" aria-selected="true" data-tab="food">Food</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="drinks">Drinks</button>
+          </div>
+          <input class="search" id="search" type="search" placeholder="Search, e.g. ribs" aria-label="Search the menu">
+        </div>
+        <div class="chips" id="chips" hidden></div>
+        <div id="foodPane"></div>
+        <div id="drinksPane" hidden></div>
+        <p class="foot">Ask your waitron for our in-house chilli sauce. Prices in South African Rand and may change.</p>
       </div>
-      <input class="search" id="search" type="search" placeholder="Search the menu, e.g. ribs" aria-label="Search the menu">
     </div>
-    <div class="chips" id="chips"></div>
-    <div id="foodPane"></div>
-    <div id="drinksPane" hidden></div>
-    <p class="foot">Ask your waitron for our in-house chilli sauce. Prices in South African Rand and may change.</p>
   </div>
 </section>
 
-<section id="book" class="glow" style="--gx:80%;--gy:10%">
+<section id="book" class="booksc">
+  <!-- the photo of the chosen area, blurred, as the section's background -->
+  <div class="bookbg" aria-hidden="true"><i id="bgA"></i><i id="bgB"></i></div>
   <div class="lights fairy" aria-hidden="true"></div>
   <div class="wrap">
     <div class="head">
-      <div><h2>Book a table</h2><p class="lead">Tell us when you'll arrive and pick your favourite spot. We'll hold the table for you, no deposit needed, and you can stay as long as you like.</p></div>
+      <div><h2>Book a table</h2><p class="lead">Three quick steps. No deposit, no time limit. We hold your table for 45 minutes after your arrival time.</p></div>
     </div>
-    <div class="twocol">
-      <form class="panel" id="bookForm" novalidate>
-        <div class="field"><label for="bDate">Date</label><input id="bDate" type="date" required></div>
-        <div class="field"><label for="bTime">Arrival time</label><select id="bTime" required></select><span class="hint" id="bHours"></span></div>
-        <div class="field"><label for="bSize">Number of guests</label><input id="bSize" type="number" min="1" max="40" value="4" required><span class="hint" id="bSizeHint"></span></div>
-        <div class="field"><label for="bName">Your name</label><input id="bName" autocomplete="name" required></div>
-        <div class="field"><label for="bPhone">Cellphone number</label><input id="bPhone" type="tel" autocomplete="tel" placeholder="e.g. 082 123 4567" required></div>
-        <div class="field"><label for="bNote">Anything we should know? <span class="hint">(optional)</span></label><textarea id="bNote" rows="2" placeholder="Birthday, high chair, watching the rugby…"></textarea></div>
-        <button class="btn" type="submit" style="width:100%">Request booking</button>
-        <p class="hint">We hold your table for 45 minutes after your arrival time. On busy days it may be given to waiting guests after that.</p>
-      </form>
-      <div>
-        <div class="floor">
-          <div class="legend"><span><i></i>Fits your group</span><span><i class="fit"></i>Your pick</span><span><i class="no"></i>Too small</span><span><i class="booked"></i>Already booked</span></div>
-          <div class="plan" id="plan"></div>
-          <div class="picked" id="picked"></div>
+
+    <!-- progress: 1 When, 2 Table, 3 Details -->
+    <ol class="bkprog" id="bkProg">
+      <li><button type="button" data-go="1"><i>1</i><span>When</span></button></li>
+      <li><button type="button" data-go="2"><i>2</i><span>Table</span></button></li>
+      <li><button type="button" data-go="3"><i>3</i><span>Your details</span></button></li>
+    </ol>
+
+    <!-- what you've chosen so far (click a chip to change it) -->
+    <div class="bksum" id="bkSum" aria-live="polite"></div>
+
+    <form class="bkflow" id="bookForm" novalidate>
+
+      <!-- STEP 1: date, time, guests -->
+      <div class="bkstep panel bookpanel" data-step="1">
+        <h3 class="bktitle">When are you coming?</h3>
+        <div class="field"><span class="flabel">Day</span>
+          <div class="daychips" id="dayChips" role="radiogroup" aria-label="Day"></div>
+          <label class="otherday">Or pick another date: <input id="bDate" type="date" required></label>
         </div>
+        <div class="row2">
+          <div class="field"><label for="bTime">Arrival time</label><select id="bTime" required></select>
+            <span class="hint" id="bHours"></span></div>
+          <div class="field guests">
+            <label for="bSize">How many people?</label>
+            <div class="stepper">
+              <button type="button" class="qb" id="sizeDown" aria-label="One guest fewer">−</button>
+              <input id="bSize" type="number" min="1" max="40" value="4" required>
+              <button type="button" class="qb" id="sizeUp" aria-label="One guest more">+</button>
+            </div>
+            <span class="hint" id="bSizeHint"></span>
+          </div>
+        </div>
+        <div class="bknav"><span></span><button type="button" class="btn" data-next="2">Choose a table →</button></div>
+      </div>
+
+      <!-- STEP 2: pick a table on the photos -->
+      <div class="bkstep" data-step="2" hidden>
+        <div class="bkstephead">
+          <h3 class="bktitle">Pick your table</h3>
+          <p class="hint">Tables that are too small for your group or already booked are greyed out.</p>
+        </div>
+        <div class="bk2grid">
+        <div class="scene" id="scene">
+          <div class="frame3d" id="frame3d">
+            <img class="sceneimg on" id="sceneA" alt="">
+            <img class="sceneimg" id="sceneB" alt="">
+            <div class="spots" id="spots"></div>
+            <div class="scenecap">
+              <div><b id="sceneTitle"></b><span id="sceneSub"></span></div>
+              <div class="viewnav" id="viewNav">
+                <button type="button" class="vbtn" id="viewPrev" aria-label="Previous photo">‹</button>
+                <span id="viewLabel"></span>
+                <button type="button" class="vbtn" id="viewNext" aria-label="Next photo">›</button>
+              </div>
+            </div>
+            <div class="tip" id="tableTip" role="dialog" aria-live="polite" hidden></div>
+          </div>
+          <div class="legend sceneLegend"><span><i class="lg free"></i>Free</span><span><i class="lg sel"></i>Your pick</span><span><i class="lg small"></i>Too small</span><span><i class="lg taken"></i>Booked</span></div>
+        </div>
+          <aside class="bk2side">
+            <p class="flabel">1. Choose an area</p>
+            <div class="zonetabs" id="zoneTabs" role="tablist" aria-label="Areas of the pub"></div>
+            <p class="flabel">2. Tap a table in the photo</p>
+            <div class="ticket mini" id="picked2"></div>
+            <details class="alltables">
+              <summary>Prefer a list? See all tables</summary>
+              <div class="plan" id="plan"></div>
+            </details>
+            <div class="bknav sticky">
+              <button type="button" class="btn ghost" data-next="1">← Back</button>
+              <button type="button" class="btn" data-next="3" id="toDetails">Any table is fine →</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- STEP 3: name & number -->
+      <div class="bkstep panel bookpanel" data-step="3" hidden>
+        <h3 class="bktitle">Almost done! Who's the booking for?</h3>
+        <div class="ticket" id="picked"></div>
+        <div class="row2">
+          <div class="field"><label for="bName">Your name</label><input id="bName" autocomplete="name" required></div>
+          <div class="field"><label for="bPhone">Cellphone number</label><input id="bPhone" type="tel" autocomplete="tel" placeholder="e.g. 082 123 4567" required></div>
+        </div>
+        <div class="field"><label for="bNote">Anything we should know? <span class="hint">(optional)</span></label><textarea id="bNote" rows="2" placeholder="Birthday, high chair, watching the rugby…"></textarea></div>
+        <div class="bknav">
+          <button type="button" class="btn ghost" data-next="2">← Back</button>
+          <button class="btn" type="submit">Request booking</button>
+        </div>
+        <p class="hint bkhold">We hold your table for 45 minutes after your arrival time. On busy days it may be given to waiting guests after that.</p>
         <div class="confirm" id="bConfirm"></div>
       </div>
-    </div>
+    </form>
   </div>
 </section>
 
@@ -233,6 +332,7 @@
       <table class="hours" id="hours"></table>
       <p class="hint">The kitchen closes at 21:00. Late breakfast is served 10:00–13:00. On Fridays and Saturdays the bar usually closes between midnight and 02:00.</p>
     </div>
+    <figure class="visitpic"><img src="img/s-entrance.jpg" alt="The Silver Fox entrance with its sign: Where every hour is happy hour" loading="lazy"><figcaption>Look for the sign: "Where every hour is happy hour"</figcaption></figure>
   </div>
 </section>
 </main>
@@ -269,5 +369,6 @@
 
 <script src="js/menu.js"></script>
 <script src="js/app.js"></script>
+<script src="js/fox.js"></script>
 </body>
 </html>
