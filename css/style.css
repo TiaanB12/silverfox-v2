@@ -970,3 +970,13 @@ html.noscroll{overflow:hidden}
 .tourcard.cardtop{top:76px;bottom:auto}
 .tourcard .btn.ghost{color:#f6ead7;border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.05)}
 .tourcard .btn.ghost:hover{border-color:var(--bronze)}
+
+/* =====================================================================
+   SMOOTH LIKE BUTTER: remove effects that make scrolling heavy
+   ===================================================================== */
+body::after{display:none!important}                 /* full-screen grain with a blend mode: re-blended the whole screen every frame */
+.cursor-glow{mix-blend-mode:normal!important;will-change:transform}
+[data-mode=light] .cursor-glow{mix-blend-mode:normal!important;opacity:.6}
+.bulb,.fbulb,.neon{animation:none!important}         /* lights stay on, they just don't blink (blinking repainted them non-stop) */
+.walkwin,.stage{will-change:transform}
+.walkbg{will-change:auto}

@@ -78,7 +78,10 @@ async function api(path, opts={}){
 }
 
 $('#yr').textContent = new Date().getFullYear();
-const hdr=$('#hdr'); const onScroll=()=>hdr.classList.toggle('solid',scrollY>40); addEventListener('scroll',onScroll,{passive:true}); onScroll();
+// header turns solid after you scroll a little (checked once per frame, and only touched when it changes)
+const hdr=$('#hdr'); let hdrSolid=null, hdrTick=false;
+const onScroll=()=>{ if(hdrTick) return; hdrTick=true; requestAnimationFrame(()=>{ hdrTick=false; const s=scrollY>40; if(s!==hdrSolid){ hdrSolid=s; hdr.classList.toggle('solid',s); } }); };
+addEventListener('scroll',onScroll,{passive:true}); onScroll();
 
 /* ===== Hours & open now ===== */
 const closeMin = h => h.close==='late' ? 24*60 : toMin(h.close);
@@ -828,47 +831,71 @@ async function loadFromApi(){
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const wide=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');
 
-  // Load the frames: a rough pass first (every 8th), then fill in the gaps
-  const imgs=new Array(FRAMES), ready=new Array(FRAMES).fill(false);
+  // Load the frames: a rough pass first (every 8th), then fill in the gaps.
+  // Each frame is kept as its small compressed file (blob); frames near the current one are
+  // decoded in the background into ready-to-draw bitmaps, so scrolling never waits for a decode.
+  const blobs=new Array(FRAMES), ready=new Array(FRAMES).fill(false);
   const order=[]; [8,4,2,1].forEach(step=>{ for(let i=0;i<FRAMES;i+=step) if(!order.includes(i)) order.push(i); });
   if(!order.includes(FRAMES-1)) order.splice(1,0,FRAMES-1);
   let next=0, loading=0;
+  const canBitmap = 'createImageBitmap' in window;
   function loadMore(){
     while(loading<6 && next<order.length){
-      const i=order[next++], im=new Image(); loading++;
-      im.decoding='async'; im.src=SRC(i); imgs[i]=im;
-      im.onload=()=>{ ready[i]=true; loading--; if(i===want || !shown) draw(); loadMore(); };
-      im.onerror=()=>{ loading--; loadMore(); };
+      const i=order[next++]; loading++;
+      fetch(SRC(i)).then(r=>r.ok?r.blob():Promise.reject()).then(bl=>{
+        blobs[i]=bl; ready[i]=true; loading--;
+        if(Math.abs(i-want)<=NEAR || shown<0) warm();
+        loadMore();
+      }).catch(()=>{ loading--; loadMore(); });
     }
   }
-  loadMore();
-
+  loadMore();   // start downloading the frames
   // Size the canvas to the screen (sharp on retina, but not more than 2x)
   function size(){
     const dpr=Math.min(devicePixelRatio||1,2), r=cv.getBoundingClientRect();
     cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); shown=-1; draw();
   }
-  // Draw the nearest frame that has loaded, cropped to fill like object-fit:cover
-  let want=0, shown=-1;
+  // Decoded copies (ImageBitmaps) of the frames near the current one. Drawing a decoded frame is
+  // instant; drawing a not-yet-decoded image makes the browser stop and decode it mid-scroll (= lag).
+  const bmp=new Map(), NEAR=14;
+  // fallback for old browsers without createImageBitmap: decode with an <img>
+  const toBitmap = bl => canBitmap ? createImageBitmap(bl) : new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=URL.createObjectURL(bl); });
+  function warm(){
+    for(let d=0; d<=NEAR; d++) for(const i of [want+d, want-d]){
+      if(i<0||i>=FRAMES||!ready[i]||bmp.has(i)) continue;
+      bmp.set(i,null);   // reserved while decoding
+      toBitmap(blobs[i]).then(b=>{ bmp.set(i,b); if(shown<0 || Math.abs(i-want)<Math.abs(shown-want)) draw(); }).catch(()=>bmp.delete(i));
+    }
+    // free the ones far away, to keep memory low on phones
+    for(const [i,b] of bmp) if(Math.abs(i-want)>NEAR*2){ if(b&&b.close) b.close(); bmp.delete(i); }
+  }
+  // Draw the nearest frame that is ready, cropped to fill like object-fit:cover
+  let want=0, shown=-1, bgTick=0;
   function draw(){
-    let i=want; for(let d=0; d<FRAMES; d++){ if(ready[want-d]){ i=want-d; break; } if(ready[want+d]){ i=want+d; break; } }
-    if(!ready[i] || i===shown) return;
-    shown=i; const im=imgs[i], W=cv.width, H=cv.height, k=Math.max(W/im.naturalWidth,H/im.naturalHeight);
-    const w=im.naturalWidth*k, h=im.naturalHeight*k;
-    ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);
-    bctx.drawImage(im,0,0,bg.width,bg.height);   // tiny copy, stretched by CSS = a free soft blur
+    // the nearest frame that's already decoded (never waits)
+    let i=-1;
+    for(let d=0; d<=NEAR*2 && i<0; d++){ for(const j of [want-d, want+d]) if(bmp.get(j)){ i=j; break; } }
+    const src = i>-1 ? bmp.get(i) : null;
+    if(!src || i===shown) return;
+    shown=i; const sw=src.width||src.naturalWidth, sh=src.height||src.naturalHeight, W=cv.width, H=cv.height, k=Math.max(W/sw,H/sh);
+    ctx.drawImage(src,(W-sw*k)/2,(H-sh*k)/2,sw*k,sh*k);
+    if(++bgTick%4===0) bctx.drawImage(src,0,0,bg.width,bg.height);   // the soft background only needs the odd update
   }
 
-  let ticking=false;
+  let ticking=false, lastP=-1;
   function frame(){
     ticking=false;
     const r=entry.getBoundingClientRect(), total=r.height-innerHeight;
     const p=still?1:clamp(-r.top/total), big=wide.matches;
-    want=Math.round(between(p,0,.72)*(FRAMES-1)); draw();
-    tag.textContent = want<36 ? 'Outside, 6 Pine Road' : want<70 ? 'Through the front door' : 'Inside, at the bar';
+    if(p===lastP) return;          // nothing changed (e.g. you're further down the page): skip all the work
+    lastP=p;
+    const nw=Math.round(between(p,0,.72)*(FRAMES-1));
+    if(nw!==want){ want=nw; warm(); draw(); }
+    const label = want<36 ? 'Outside, 6 Pine Road' : want<70 ? 'Through the front door' : 'Inside, at the bar';
+    if(tag.textContent!==label) tag.textContent=label;   // only touch the text when it changes
     // the little rail: Street, Front door, The bar
     const walkP=between(p,0,.72);
-    rail.style.setProperty('--fill',walkP);
+    rail.style.setProperty('--fill',walkP.toFixed(3));
     railBtns.forEach((b,i)=>b.classList.toggle('on', walkP >= +b.dataset.at - .02));
     rail.style.opacity = 1-between(p,.64,.72); rail.style.pointerEvents = p>.7?'none':'auto';
     // text: on a phone the opening line leaves quickly so you can see the walk-in
@@ -884,7 +911,7 @@ async function loadFromApi(){
   }
   const onScroll=()=>{ if(!ticking){ ticking=true; requestAnimationFrame(frame); } };
   addEventListener('scroll',onScroll,{passive:true});
-  let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ size(); frame(); },120); });
+  let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ size(); lastP=-1; frame(); },120); });
   skip.addEventListener('click',()=>{ const r=entry.getBoundingClientRect(); scrollTo({top:scrollY+r.top+r.height-innerHeight,behavior:'smooth'}); });
   // tap a point on the rail to jump there in the walk-in
   const rail=$('#walkRail'), railBtns=[...rail.querySelectorAll('button')];
@@ -951,6 +978,42 @@ if(matchMedia('(hover:hover) and (min-width:900px)').matches && !matchMedia('(pr
   $('#entry').addEventListener('pointermove',e=>{ mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5;
     if(!raf) raf=requestAnimationFrame(()=>{ raf=0; win.style.transform=`translateY(-50%) perspective(1200px) rotateY(${mx*-6}deg) rotateX(${my*4}deg)`; }); });
   $('#entry').addEventListener('pointerleave',()=>{ win.style.transform=''; });
+}
+
+// 17. Butter-smooth scrolling with a mouse wheel (computers only).
+//     A normal wheel jumps ~100px per click; this glides there instead. Phones and
+//     trackpads already scroll smoothly, so they're left alone.
+if(matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+  let target=scrollY, current=scrollY, running=false;
+  const maxY=()=>document.documentElement.scrollHeight-innerHeight;
+  const canScrollInside=el=>{   // let pop-ups, the menu and side-scrolling rows scroll themselves
+    for(; el && el!==document.body; el=el.parentElement){
+      if(el.matches && el.matches('dialog,.viewer,.menudlg')) return true;
+      const oy=getComputedStyle(el).overflowY;
+      if((oy==='auto'||oy==='scroll') && el.scrollHeight>el.clientHeight+2) return true;
+    }
+    return false;
+  };
+  function tick(){
+    current += (target-current)*0.14;
+    if(Math.abs(target-current)<0.6){ current=target; running=false; }
+    scrollTo({top:current,behavior:'instant'});
+    if(running) requestAnimationFrame(tick);
+  }
+  addEventListener('wheel',e=>{
+    if(e.ctrlKey || document.documentElement.classList.contains('noscroll')) return;
+    if(Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;          // sideways swipes
+    if(e.deltaMode===0 && Math.abs(e.deltaY)<40 && !running) return;   // trackpads send tiny smooth steps: leave them native
+    if(canScrollInside(e.target)) return;
+    e.preventDefault();
+    const dy = e.deltaMode===1 ? e.deltaY*40 : e.deltaMode===2 ? e.deltaY*innerHeight : e.deltaY;
+    if(!running){ target=current=scrollY; }
+    target=Math.max(0,Math.min(maxY(), target+dy*1.05));
+    if(!running){ running=true; requestAnimationFrame(tick); }
+  },{passive:false});
+  // anything else that scrolls (keys, scrollbar, links) takes over straight away
+  const stop=()=>{ running=false; };
+  addEventListener('keydown',stop); addEventListener('mousedown',stop); addEventListener('touchstart',stop,{passive:true});
 }
 
 greeting(); buildTicker(); drawLights();
