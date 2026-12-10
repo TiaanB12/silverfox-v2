@@ -25,29 +25,36 @@ const SPECIALS = [];
 /* ===== The pub's areas and tables =====
    Each table: [code, seats, shape]. Each area has one or more photos ("views"), and
    "spots" says where each table sits on that photo, as [left %, top %].
+   "clip" is the short walk-through video that plays when someone opens that area.
    To move a marker, change its numbers: [0,0] is the top-left corner, [100,100] the bottom-right. */
 const ZONES = [
- {id:'out',cls:'zout',name:'Outside',sub:'Under the canopy, with fresh air & sunshine',
+ {id:'out',cls:'zout',name:'Outside',sub:'Under the canopy, with fresh air & sunshine', clip:'vid/canopy.mp4',
   tables:[['O1',4],['O2',4],['O3',4],['O4',6],['O5',6],['O6',6],['O7',8],['O8',8],['O9',10]],
   views:[
    {img:'img/s-outside-canopy.jpg', label:'Under the canopy', spots:{O1:[83,55],O2:[37,49.5],O4:[20,54],O9:[61,57]}},
    {img:'img/s-outside-deck.jpg',   label:'The deck',         spots:{O3:[86,60],O5:[47,54],O6:[73,51],O7:[16,50.5],O8:[25,58]}}
   ]},
- {id:'bar',cls:'zbar',name:'Bar area',sub:'Close to the action and the big screens',
+ {id:'bar',cls:'zbar',name:'Bar area',sub:'Close to the action and the big screens', clip:'vid/bar.mp4',
   counter:'Bar counter: bar stools are first come, first served',
   tables:[['B1',4,'round'],['B2',4,'round'],['B3',4,'round'],['B4',4,'round']],
   views:[
    {img:'img/s-bar.jpg', label:'By the bar', spots:{B1:[20,59],B2:[44,52],B3:[80,54],B4:[36,80]}}
   ]},
- {id:'ns',cls:'zns',name:'Non-smoking section',sub:'Quieter, great for families',
+ {id:'ns',cls:'zns',name:'Non-smoking section',sub:'Quieter, great for families', clip:'vid/skylight.mp4',
   tables:[['N1',4],['N2',4],['N3',4],['N4',4],['N5',4]],
   views:[
    {img:'img/s-nonsmoking.jpg', label:'Non-smoking room', spots:{N1:[17,58],N2:[46,51],N3:[75,52],N4:[88,57],N5:[93,70]}}
   ]},
- {id:'vip',cls:'zvip',name:'VIP section',sub:'The long table for celebrations',
+ {id:'vip',cls:'zvip',name:'VIP section',sub:'The long table for celebrations', clip:'vid/wheelroom.mp4',
   tables:[['V1',10,'long'],['V2',4,'round'],['V3',4,'round']],
   views:[
    {img:'img/s-vip.jpg', label:'VIP section', spots:{V1:[55,52],V2:[25,57],V3:[78,54]}}
+  ]},
+ // The Pool Bar side is booked as a whole, for private functions (venue hire), so it has no tables here
+ {id:'pool',cls:'zpool',name:'Pool Bar side',sub:'Pool tables, lounge & its own bar: available for private hire', clip:'vid/games.mp4', hire:true,
+  tables:[],
+  views:[
+   {img:'vid/games.jpg', label:'Pool Bar side', spots:{}}
   ]}
 ];
 
@@ -95,7 +102,6 @@ $('#askSpecials').href = wa("Hi Silver Fox! What are today's specials?");
 /* ===== Menu ===== */
 // Starts with the built-in menu from menu.js; replaced by the database menu when the API answers.
 const MENU = { food: FOOD, drinks: DRINKS, live: false };
-let cart = store.get('cart', []);
 const foodPane=$('#foodPane'), drinksPane=$('#drinksPane'), chips=$('#chips');
 // A photo for each menu category (matched by words in the category name)
 const MENU_PICS=[
@@ -116,35 +122,21 @@ function renderFood(q=''){
     return `<div class="cat acc${open?' open':''}" id="cat-${cat.id}" data-acc="${ci}">${accHead(cat.name,`${cat.items.length} ${cat.items.length===1?'dish':'dishes'} · from ${R(from)}`,open)}
       <div class="accbody"><div class="accinner">${cat.note?`<p class="catnote">${esc(cat.note)}</p>`:''}<div class="items">${items.map(({it,ii})=>{
       const price = it.v ? 'from '+R(Math.min(...it.v.map(x=>x[1]))) : R(it.p);
-      const vSel = it.v ? `<select aria-label="Size or type for ${esc(it.n)}" data-v>${it.v.map((x,k)=>`<option value="${k}">${esc(x[0])} · ${R(x[1])}</option>`).join('')}</select>` : '';
-      const cSel = it.c ? `<select aria-label="Choice for ${esc(it.n)}" data-c>${it.c.map(x=>`<option>${esc(x)}</option>`).join('')}</select>` : '';
-      return `<div class="item tilt"><div class="top"><span>${esc(it.n)}</span><i class="dots"></i><span class="price">${price}</span></div>${it.d?`<p>${esc(it.d)}</p>`:'<p></p>'}<div class="row">${vSel}${cSel}<button class="btn small" data-add="${ci}-${ii}">Add</button></div></div>`;
+      const sizes = it.v ? `<p class="sizes">${it.v.map(x=>`${esc(x[0])} ${R(x[1])}`).join(' · ')}</p>` : '';
+      const choice = it.c ? `<p class="sizes">Choose: ${it.c.map(esc).join(', ')}</p>` : '';
+      return `<div class="item"><div class="top"><span>${esc(it.n)}</span><i class="dots"></i><span class="price">${price}</span></div>${it.d?`<p>${esc(it.d)}</p>`:''}${sizes}${choice}</div>`;
     }).join('')}</div></div></div></div>`;
   }).join('') || '<p class="empty">Nothing matches that search. Try “burger” or “pizza”.</p>';
 }
 function renderDrinks(q=''){
   q=q.trim().toLowerCase();
-  drinksPane.innerHTML = '<div class="drinknote">Drinks are ordered at the bar, so they can\'t be added to a collection order.</div>'+MENU.drinks.map((c,ci)=>{
+  drinksPane.innerHTML = MENU.drinks.map((c,ci)=>{
     const its=c.items.filter(x=>!q||(x[0]+' '+c.name).toLowerCase().includes(q));
     if(!its.length) return '';
     const open = q ? true : openDrink===ci;
     return `<div class="cat acc${open?' open':''}" data-dacc="${ci}">${accHead(c.name,`from ${R(Math.min(...c.items.map(x=>x[1])))}`,open)}
       <div class="accbody"><div class="accinner"><div class="dcat">${its.map(x=>`<div class="dl"><span>${esc(x[0])}</span><i class="dots"></i><span class="price">${R(x[1])}</span></div>`).join('')}</div></div></div></div>`;
   }).join('');
-}
-// The big photo beside the menu
-let mvShown='img/s-bar-inside.jpg';
-function showMenuPic(src,title,note){
-  $('#mvTitle').textContent=title; $('#mvNote').textContent=note||'';
-  if(src===mvShown) return;
-  const a=$('#mvA'), b=$('#mvB'), on=a.classList.contains('on')?a:b, off=on===a?b:a;
-  off.src=src; const swap=()=>{ off.classList.add('on'); on.classList.remove('on'); };
-  off.complete ? swap() : off.addEventListener('load',swap,{once:true});
-  mvShown=src;
-}
-function previewCat(el){
-  if(el.dataset.acc!==undefined){ const c=MENU.food[+el.dataset.acc]; showMenuPic(picFor(c.name),c.name,c.note||`${c.items.length} dishes`); }
-  else { const c=MENU.drinks[+el.dataset.dacc]; showMenuPic(picFor(c.name),c.name,'Served at the bar'); }
 }
 // Open or close a category (only one open at a time, so the menu stays short)
 function toggleAcc(e){
@@ -159,11 +151,9 @@ function toggleAcc(e){
     const open = q.trim() ? true : i===cur;
     el.classList.toggle('open',open); el.querySelector('.acchead').setAttribute('aria-expanded',open);
   });
-  previewCat(cat);
-  if(cat.classList.contains('open')) setTimeout(()=>{ const r=cat.getBoundingClientRect(); if(r.top<80||r.top>innerHeight*.6) cat.scrollIntoView({behavior:'smooth',block:'start'}); },350);
+  if(cat.classList.contains('open')) setTimeout(()=>{ const r=cat.getBoundingClientRect(); if(r.top<60||r.bottom>innerHeight) cat.scrollIntoView({behavior:'smooth',block:'start'}); },350);
 }
 foodPane.addEventListener('click',toggleAcc); drinksPane.addEventListener('click',toggleAcc);
-[foodPane,drinksPane].forEach(p=>p.addEventListener('pointerover',e=>{ const h=e.target.closest('.acchead'); if(h && e.pointerType==='mouse') previewCat(h.closest('.acc')); }));
 let tab='food';
 function renderChips(){
   const list = tab==='food' ? MENU.food.map(c=>[c.id,c.name]) : [];
@@ -179,57 +169,27 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
 chips.addEventListener('click',e=>{ const b=e.target.closest('[data-jump]'); if(b){ $('#search').value=''; renderFood(); spy(); document.getElementById('cat-'+b.dataset.jump)?.scrollIntoView({behavior:'smooth'}); }});
 $('#search').addEventListener('input',e=>{ renderFood(e.target.value); renderDrinks(e.target.value); fadeIn(foodPane); fadeIn(drinksPane); spy(); });
 renderFood(); renderDrinks(); renderChips(); // draw the menu straight away, before anything else can go wrong
-foodPane.addEventListener('click',e=>{
-  const b=e.target.closest('[data-add]'); if(!b) return;
-  const [ci,ii]=b.dataset.add.split('-').map(Number), it=MENU.food[ci].items[ii], card=b.closest('.item');
-  let name=it.n, price=it.p;
-  const meta={itemId:it.id};   // database id (only when the menu came from the API)
-  const vs=card.querySelector('[data-v]'), cs=card.querySelector('[data-c]');
-  if(vs){ const v=it.v[+vs.value]; name+=' ('+v[0]+')'; price=v[1]; meta.optionId=v[2]; }
-  if(cs){ name+=' – '+cs.value; meta.choice=cs.value; }
-  addToCart(name,price,meta);
-});
-
-/* ===== Cart & order ===== */
-function saveCart(){ store.set('cart',cart); renderCart(); }
-// One basket line (used in the order form and in the slide-out drawer)
-const lineHTML=(x,i)=>`<div class="cartline${i===justAdded?' just':''}"><span>${esc(x.name)}</span><span class="price">${R(x.price*x.qty)}</span><span class="q"><button type="button" class="qb" data-q="${i}" data-d="-1" aria-label="One less">−</button>${x.qty}<button type="button" class="qb" data-q="${i}" data-d="1" aria-label="One more">+</button></span><button type="button" class="del" data-del="${i}" aria-label="Remove ${esc(x.name)}">×</button></div>`;
-let justAdded=-1;
-function renderCart(){
-  const n=cart.reduce((a,x)=>a+x.qty,0), tot=cart.reduce((a,x)=>a+x.qty*x.price,0);
-  const empty='<p class="empty">Your order is empty. Add something tasty from the menu.</p>';
-  const lines = cart.length ? cart.map(lineHTML).join('') : empty;
-  $('#cartCount').textContent=n; $('#cartTotal').textContent=R(tot); $('#dTotal').textContent=R(tot);
-  $('#cart').innerHTML = lines; $('#dlist').innerHTML = lines;
-  $('#oSubmit').disabled = !cart.length; $('#checkout').hidden = !cart.length;
-  updateFab(n,tot);
+// The menu lives in a pop-up. The strip on the page shows the categories as small buttons.
+const menuDlg=$('#menuDlg');
+function openMenu(which='food', catIndex=-1){
+  const t=document.querySelector(`.tab[data-tab="${which}"]`); t && t.click();
+  if(which==='food' && catIndex>-1){ openFood=catIndex; $('#search').value=''; renderFood(); }
+  if(menuDlg.showModal){ menuDlg.showModal(); } else menuDlg.setAttribute('open','');
+  document.documentElement.classList.add('noscroll');
+  const body=menuDlg.querySelector('.mdbody');
+  if(catIndex>-1) setTimeout(()=>{ const el=document.querySelector(`[data-acc="${catIndex}"]`); el && body.scrollTo({top:el.offsetTop-12,behavior:'smooth'}); },60);
+  else body.scrollTop=0;
 }
-// + / − / × buttons work in both places
-function cartClick(e){
-  const q=e.target.closest('[data-q]'), d=e.target.closest('[data-del]');
-  justAdded=-1;
-  if(q){ const i=+q.dataset.q; cart[i].qty+=+q.dataset.d; if(cart[i].qty<1) cart.splice(i,1); saveCart(); }
-  if(d){ cart.splice(+d.dataset.del,1); saveCart(); }
+const closeMenu=()=>{ menuDlg.close ? menuDlg.close() : menuDlg.removeAttribute('open'); };
+menuDlg.addEventListener('close',()=>document.documentElement.classList.remove('noscroll'));
+$('#menuClose').addEventListener('click',closeMenu);
+menuDlg.addEventListener('click',e=>{ if(e.target===menuDlg) closeMenu(); });   // click outside the box
+function renderMsCats(){
+  $('#msCats').innerHTML = MENU.food.map((c,i)=>`<button type="button" class="mscat" data-mcat="${i}">${esc(c.name)}</button>`).join('');
 }
-$('#cart').addEventListener('click',cartClick);
-$('#dlist').addEventListener('click',cartClick);
-
-// Add a dish to the basket, then slide the basket open so you can see it
-function addToCart(name,price,meta={}){
-  let i=cart.findIndex(x=>x.name===name);
-  if(i>-1) cart[i].qty++; else { cart.push({name,price,qty:1,...meta}); i=cart.length-1; }
-  justAdded=i; saveCart(); openDrawer();
-  const fab=$('#cartFab'); fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump');
-}
-function openDrawer(){ $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden','false'); $('#scrim').hidden=false; $('#drawerClose').focus({preventScroll:true}); }
-function closeDrawer(){ $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden','true'); $('#scrim').hidden=true; justAdded=-1; }
-$('#drawerClose').addEventListener('click',closeDrawer);
-$('#scrim').addEventListener('click',closeDrawer);
-$('#keepBrowsing').addEventListener('click',closeDrawer);
-$('#checkout').addEventListener('click',closeDrawer);
-$('#cartFab').addEventListener('click',openDrawer);
-document.querySelector('.cartbtn').addEventListener('click',e=>{ e.preventDefault(); openDrawer(); });
-addEventListener('keydown',e=>{ if(e.key==='Escape' && $('#drawer').classList.contains('open')) closeDrawer(); });
+$('#msCats').addEventListener('click',e=>{ const b=e.target.closest('[data-mcat]'); if(b) openMenu('food',+b.dataset.mcat); });
+document.querySelectorAll('[data-openmenu]').forEach(b=>b.addEventListener('click',()=>openMenu(b.dataset.openmenu)));
+renderMsCats();
 
 // time slots every 15 min from opening (or 30 min from now) up to `last`
 function slots(dateObj, fromNow, last){
@@ -237,12 +197,6 @@ function slots(dateObj, fromNow, last){
   if(fromNow){ const n=new Date(), m=n.getHours()*60+n.getMinutes()+30; start=Math.max(start,Math.ceil(m/15)*15); }
   const out=[]; for(let m=start;m<=end;m+=15) out.push(fmt(m)); return out;
 }
-{
-  const s=slots(new Date(),true,'kitchen');
-  $('#oTime').innerHTML = s.length ? s.map(t=>`<option>${t}</option>`).join('') : '<option value="">Kitchen closed for today</option>';
-}
-['oName','oPhone'].forEach(id=>{ const el=$('#'+id); el.value=store.get(id,''); el.addEventListener('change',()=>store.set(id,el.value)); });
-
 function confirmBox(box,title,msg,extra){
   box.innerHTML = `<h3></h3><p></p><pre></pre><div class="acts"><a class="btn" target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" class="btn ghost" data-copy>Copy message</button></div><p class="hint">Prefer to call? Phone us on 067 878 3063.</p>`;
   box.querySelector('h3').textContent=title; box.querySelector('p').textContent=extra; box.querySelector('pre').textContent=msg; box.querySelector('a').href=wa(msg);
@@ -256,44 +210,25 @@ function doneBox(box,title,lines){
   box.querySelectorAll('p').forEach((p,i)=>p.textContent=lines[i]);
   box.classList.add('show'); box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-$('#orderForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  const name=$('#oName').value.trim(), phone=$('#oPhone').value.trim(), time=$('#oTime').value;
-  if(!cart.length) return toast('Add some food first');
-  if(!name||!phone) return toast('Please add your name and number');
-  if(!time) return toast("Sorry, the kitchen is closed for today");
-  const platCat=MENU.food.find(c=>/platter/i.test(c.name)), plat=platCat?platCat.items.map(i=>i.n):[];
-  const platCount=cart.filter(x=>plat.includes(x.name)).reduce((a,x)=>a+x.qty,0);
-  if(platCount===1) return toast('Platters need at least 2 items');
-  sendOrder(name,phone,time);
-});
-async function sendOrder(name,phone,time){
-  const note=$('#oNote').value.trim();
-  // 1. Save the order in the database (if the API is running and every dish has a database id)
-  if(API_BASE && MENU.live && cart.every(x=>x.itemId)){
-    const btn=$('#oSubmit'); btn.disabled=true; btn.textContent='Sending your order…';
-    try{
-      const res=await api('/api/orders',{method:'POST',body:JSON.stringify({
-        name, phone, collectionTime:time, note,
-        items:cart.map(x=>({itemId:x.itemId, optionId:x.optionId??null, choice:x.choice??null, quantity:x.qty}))
-      })});
-      cart=[]; saveCart(); $('#oNote').value='';
-      doneBox($('#oConfirm'),`Order ${res.reference} received!`,[
-        `Thanks ${name}! Your food will be ready to collect at ${res.collectionTime}.`,
-        `Total: ${R(res.total)}. You pay when you collect.`,
-        'Questions? Call or WhatsApp us on 067 878 3063.'
-      ]);
-      return;
-    }catch(err){
-      if(err.status && err.status<500){ toast(err.message||'Please check your order'); return; }
-      // The API is down: carry on with WhatsApp below
-    }finally{ btn.disabled=!cart.length; btn.textContent='Review & send order'; }
-  }
-  // 2. Fallback: send the order on WhatsApp
-  const tot=cart.reduce((a,x)=>a+x.qty*x.price,0);
-  const msg=`Hi Silver Fox! I'd like to place an order for COLLECTION.\n\n${cart.map(x=>`${x.qty} × ${x.name} – ${R(x.price*x.qty)}`).join('\n')}\n\nTotal: ${R(tot)}\nCollection time: today at ${time}\nName: ${name}\nPhone: ${phone}${note?'\nNotes: '+note:''}`;
-  confirmBox($('#oConfirm'),'Almost done!',msg,"Tap “Send on WhatsApp” to send this order to us. We'll reply to confirm, and you pay when you collect.");
+/* ===== Pool Bar venue hire ===== */
+function openHire(){
+  const f=$('#hireForm'); f.hidden=false; $('#hireOpen').setAttribute('aria-expanded','true');
+  document.getElementById('poolbar').scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>$('#hOccasion').focus({preventScroll:true}),600);
 }
+$('#hireOpen').addEventListener('click',()=>{ const f=$('#hireForm'); if(f.hidden) openHire(); else { f.hidden=true; $('#hireOpen').setAttribute('aria-expanded','false'); } });
+{ const d=new Date(); d.setDate(d.getDate()+1); $('#hDate').min=d.toISOString().slice(0,10); }
+$('#hName').value=store.get('oName',''); $('#hPhone').value=store.get('oPhone','');
+$('#hireForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const occ=$('#hOccasion').value, date=$('#hDate').value, guests=$('#hGuests').value.trim(),
+        name=$('#hName').value.trim(), phone=$('#hPhone').value.trim(), note=$('#hNote').value.trim();
+  if(!name||!phone) return toast('Please add your name and number');
+  store.set('oName',name); store.set('oPhone',phone);
+  const when = date ? new Date(date+'T12:00').toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : 'Not sure yet';
+  const msg=`Hi Silver Fox! I'd like to ask about HIRING THE POOL BAR side.\n\nOccasion: ${occ}\nDate: ${when}\nRoughly how many guests: ${guests||'Not sure yet'}\nName: ${name}\nPhone: ${phone}${note?'\nMore info: '+note:''}`;
+  confirmBox($('#hConfirm'),'Almost done!',msg,"Tap “Send on WhatsApp” to send your enquiry. Lee & Duncan will get back to you with availability and options.");
+});
 
 /* ===== Booking ===== */
 let picked=null, booked=new Set();   // booked = table codes already taken on the chosen date
@@ -326,7 +261,7 @@ function renderPlan(){
   if(picked){ const t=tableInfo(picked); if(!t || tableState(t)==='taken' || tableState(t)==='small') picked=null; }
 
   // simple list (inside "See all tables as a list")
-  $('#plan').innerHTML = ZONES.map(z=>`<div class="zone ${z.cls}"><h4>${esc(z.name)} <small>${esc(z.sub)}</small></h4><div class="tables">${z.counter?`<div class="counter">${esc(z.counter)}</div>`:''}${z.tables.map(([id,cap,shape])=>{
+  $('#plan').innerHTML = ZONES.filter(z=>!z.hire).map(z=>`<div class="zone ${z.cls}"><h4>${esc(z.name)} <small>${esc(z.sub)}</small></h4><div class="tables">${z.counter?`<div class="counter">${esc(z.counter)}</div>`:''}${z.tables.map(([id,cap,shape])=>{
       const st=tableState(tableInfo(id));
       const cls=['t',shape||'',cap>=6&&!shape?'w'+cap:'',st==='sel'?'sel':'',st==='taken'?'taken':''].join(' ');
       return `<button type="button" class="${cls}" data-t="${id}" ${st==='taken'||st==='small'?'disabled':''} aria-pressed="${picked===id}" aria-label="Table ${id}, seats ${cap}${st==='taken'?', already booked':''}">${id}<small>${st==='taken'?'Booked':cap+' seats'}</small></button>`;
@@ -339,7 +274,7 @@ function renderTabs(){
   $('#zoneTabs').innerHTML = ZONES.map((z,i)=>{
     const free=z.tables.filter(([id])=>{ const st=tableState(tableInfo(id)); return st==='free'||st==='sel'; }).length;
     return `<button type="button" role="tab" class="ztab${i===curZone?' on':''}" data-zone="${i}" aria-selected="${i===curZone}">
-      <img src="${z.views[0].img}" alt="" loading="lazy"><span><b>${esc(z.name)}</b><small>${free} of ${z.tables.length} free</small></span></button>`;
+      <img src="${z.views[0].img}" alt="" loading="lazy"><span><b>${esc(z.name)}</b><small>${z.hire?'Private hire':`${free} of ${z.tables.length} free`}</small></span></button>`;
   }).join('');
 }
 // The big photo with its markers
@@ -352,11 +287,13 @@ function renderScene(){
     const swap=()=>{ off.classList.add('on'); on.classList.remove('on'); };
     off.complete ? swap() : off.addEventListener('load',swap,{once:true});
     const ba=$('#bgA'), bb=$('#bgB'), bon=ba.classList.contains('on')?ba:bb, boff=bon===ba?bb:ba;
-    boff.style.backgroundImage=`url("${v.img}")`; boff.classList.add('on'); bon.classList.remove('on');
+    const tdef=(typeof TOURS!=='undefined')&&TOURS[z.id], bgName=tdef?tdef.clip.split('/').pop().replace('.mp4','.jpg'):v.img.split('/').pop();
+    boff.style.backgroundImage=`url("img/blur/${bgName}")`;   // a tiny pre-blurred copy: smooth and light boff.classList.add('on'); bon.classList.remove('on');
     shownImg=v.img;
   }
   $('#sceneTitle').textContent=z.name; $('#sceneSub').textContent=z.counter?`${z.sub} · ${z.counter}`:z.sub;
   $('#viewNav').hidden = z.views.length<2;
+  $('#hireCard').hidden = !z.hire; $('#frame3d').classList.toggle('hirezone',!!z.hire);
   $('#viewLabel').textContent = `${v.label} (${curView+1}/${z.views.length})`;
   $('#spots').innerHTML = Object.entries(v.spots).map(([id,[x,y]])=>{
     const t=tableInfo(id), st=tableState(t);
@@ -443,7 +380,142 @@ document.addEventListener('click',e=>{ if(tipFor && !e.target.closest('#tableTip
 addEventListener('keydown',e=>{ if(e.key==='Escape' && tipFor) hideTip(true); });
 
 // switching areas and photos
-$('#zoneTabs').addEventListener('click',e=>{ const b=e.target.closest('[data-zone]'); if(!b) return; curZone=+b.dataset.zone; curView=0; hideTip(true); renderPlan(); });
+$('#zoneTabs').addEventListener('click',e=>{ const b=e.target.closest('[data-zone]'); if(!b) return; curZone=+b.dataset.zone; curView=0; hideTip(true); renderPlan(); playZoneVid(); });
+
+/* ----- VIDEO TOUR: each area has a walk-through video that stops at every table.
+   At each stop you can book that table, or keep walking to the next one.
+   "t" is the second in the video where it stops; each table is [left %, top %] on that frame.
+   To fix a table number or move a marker, change it here. ----- */
+const TOURS = {
+  out: { clip:'vid/canopy.mp4', stops:[
+    {t:3.5,  tables:{O1:[68,58], O2:[36,44]}},
+    {t:6.5,  tables:{O3:[60,53]}},
+    {t:11.5, tables:{O4:[35,52]}},          // the table by the grass (it shows up 3 times in the video, so it's one stop)
+    {t:15.5, tables:{O5:[48,50], O6:[75,57]}},
+    {t:23.5, tables:{O7:[28,60]}} ]},       // O8 and O9 aren't clearly in the video: they can be booked from the list
+  bar: { clip:'vid/bar.mp4', stops:[
+    {t:3.8,  tables:{B1:[45,62]}},
+    {t:6.8,  tables:{B2:[52,53], B3:[85,51]}},
+    {t:10.5, tables:{B4:[50,57]}} ]},
+  ns:  { clip:'vid/skylight.mp4', stops:[
+    {t:1.3,  tables:{N1:[55,53]}},
+    {t:4.3,  tables:{N2:[42,52]}},
+    {t:5.7,  tables:{N3:[70,55]}},
+    {t:7.3,  tables:{N4:[30,57], N5:[75,57]}} ]},
+  vip: { clip:'vid/wheelroom.mp4', stops:[
+    {t:1.2,  tables:{V2:[35,55]}},
+    {t:3.0,  tables:{V3:[45,52]}},
+    {t:6.0,  tables:{V1:[55,66]}} ]},
+  // The Pool Bar side is hired as a whole, so its stops show the highlights instead of tables
+  pool:{ clip:'vid/games.mp4', hire:true, stops:[
+    {t:1.0,  spot:'Its own entrance', at:[50,45], note:'The Pool Bar side has a separate entrance, so your party has the space to itself.'},
+    {t:6.2,  spot:'The lounge corner', at:[48,72], note:'Couches and wicker chairs: a chilled corner for your guests.'},
+    {t:12.5, spot:'Pool on the covered patio', at:[62,64], note:'Rack them up. Great for a friendly tournament.'},
+    {t:17.5, spot:'Patio seating', at:[58,60], note:'Tables and chairs under cover, with its own bar close by.'} ]}
+};
+const tVid=$('#tourVid'), tMarks=$('#tourMarks'), tCard=$('#tourCard'), tBar=$('#tourBar');
+const lessMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let tour=null;   // {zone, def, next (index of the next stop), at (index of the stop we're paused on)}
+
+function startTour(fromStart){
+  const z=ZONES[curZone], def=TOURS[z.id];
+  if(!def) return;
+  if(tour && tour.zone===z.id && !fromStart) return;   // already showing this area
+  tour={zone:z.id, def, next:0, at:-1, ended:false};
+  tMarks.innerHTML=''; tCard.hidden=true;
+  $('#tourCap').textContent = z.hire ? `Walking through: ${z.name}` : `Walking through: ${z.name}`;
+  tVid.poster=def.clip.replace('.mp4','.jpg'); tVid.src=def.clip; tVid.currentTime=0;
+  // little ticks on the progress bar, one per stop (tap to jump)
+  tBar.querySelectorAll('.tick').forEach(x=>x.remove());
+  tVid.addEventListener('loadedmetadata',()=>{
+    def.stops.forEach((st,i)=>{ const b=document.createElement('button'); b.type='button'; b.className='tick'; b.dataset.stop=i;
+      b.style.left=(st.t/tVid.duration*100)+'%'; b.setAttribute('aria-label',`Jump to stop ${i+1}`); tBar.appendChild(b); });
+  },{once:true});
+  if(lessMotion){ tVid.addEventListener('loadeddata',()=>jumpToStop(0),{once:true}); tVid.load(); }
+  else playTour();
+}
+function playTour(){
+  tCard.hidden=true; tMarks.innerHTML=''; tour.at=-1;
+  const p=tVid.play(); if(p) p.catch(()=>{ $('#tourPlay').textContent='▶'; });
+  $('#tourPlay').textContent='❚❚'; $('#tourPlay').setAttribute('aria-label','Pause');
+  requestAnimationFrame(watchTour);
+}
+// Watch the video and stop exactly at the next table
+function watchTour(){
+  if(!tour || tVid.paused) return;
+  const st=tour.def.stops[tour.next];
+  $('#tourProg').style.transform=`scaleX(${tVid.duration?tVid.currentTime/tVid.duration:0})`;
+  if(st && tVid.currentTime >= st.t-0.04){ tVid.pause(); tVid.currentTime=st.t; showStop(tour.next); return; }
+  requestAnimationFrame(watchTour);
+}
+function jumpToStop(i){
+  if(!tour) return; tVid.pause();
+  const st=tour.def.stops[i]; tVid.currentTime=st.t;
+  $('#tourProg').style.transform=`scaleX(${tVid.duration?st.t/tVid.duration:0})`;
+  showStop(i);
+}
+const stateWord = st => st==='taken'?'Already booked':st==='small'?'Too small for your group':st==='sel'?'Your table':'Free';
+function showStop(i){
+  tour.at=i; tour.next=i+1;
+  const st=tour.def.stops[i], n=tour.def.stops.length;
+  $('#tourPlay').textContent='▶'; $('#tourPlay').setAttribute('aria-label','Keep walking');
+  tBar.querySelectorAll('.tick').forEach((t,k)=>t.classList.toggle('done',k<=i));
+  if(st.spot){   // Pool Bar highlight
+    tMarks.innerHTML=`<span class="tmark spot" style="left:${st.at[0]}%;top:${st.at[1]}%"><i></i></span>`;
+    tCard.innerHTML=`<small>${i+1} of ${n}</small><b>${esc(st.spot)}</b><p>${esc(st.note)}</p>
+      <div class="tcbtns"><button type="button" class="btn" data-hire>Ask about hiring it</button><button type="button" class="btn ghost" data-walk>${i+1<n?'Keep walking →':'Finish the tour'}</button></div>`;
+  } else {
+    const ids=Object.keys(st.tables);
+    tMarks.innerHTML=ids.map(id=>{ const t=tableInfo(id), s=tableState(t), [x,y]=st.tables[id];
+      return `<button type="button" class="tmark ${s}" data-book="${id}" style="left:${x}%;top:${y}%" aria-label="Table ${id}, ${t.cap} seats, ${stateWord(s)}"><i></i><span>${id}</span></button>`; }).join('');
+    const rows=ids.map(id=>{ const t=tableInfo(id), s=tableState(t);
+      const btn = s==='sel' ? `<span class="ok">✓ Your table</span>`
+                : s==='free' ? `<button type="button" class="btn small" data-book="${id}">Book ${ids.length>1?id:'this table'}</button>`
+                : `<span class="no">${stateWord(s)}</span>`;
+      return `<div class="tcrow"><span class="tcode2">${id}</span><span class="tcinfo"><b>Table ${id}</b><small>${t.cap} seats</small></span>${btn}</div>`; }).join('');
+    const mine = picked && ids.includes(picked);
+    tCard.innerHTML=`<small>Stop ${i+1} of ${n} · ${esc(ZONES[curZone].name)}</small>${rows}
+      <div class="tcbtns">${mine?`<button type="button" class="btn" data-go3>Continue with table ${picked} →</button>`:''}
+      <button type="button" class="btn ghost" data-walk>${i+1<n?'Keep walking →':'Finish this area'}</button></div>`;
+  }
+  // if a table sits low in the picture, put the card at the top so it doesn't cover it
+  const ys = st.spot ? [st.at[1]] : Object.values(st.tables).map(v=>v[1]);
+  tCard.classList.toggle('cardtop', Math.max(...ys) > 56);
+  tCard.hidden=false;
+}
+function endTour(){
+  const zi=curZone, nextZi=(zi+1)%ZONES.length, nz=ZONES[nextZi];
+  tMarks.innerHTML='';
+  tCard.innerHTML=`<small>That's the ${esc(ZONES[zi].name)}</small><b>${picked?`Table ${picked} is waiting for you`:'Seen something you like?'}</b>
+    <div class="tcbtns col">${picked?`<button type="button" class="btn" data-go3>Continue with table ${picked} →</button>`:''}
+    <button type="button" class="btn ${picked?'ghost':''}" data-zone-next="${nextZi}">Walk through the ${esc(nz.name)} →</button>
+    <button type="button" class="btn ghost" data-again>Watch again</button></div>`;
+  tCard.classList.remove('cardtop'); tCard.hidden=false; $('#tourPlay').textContent='↺';
+}
+tVid.addEventListener('ended',()=>{ if(tour){ tour.ended=true; endTour(); } });
+tCard.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.book){ pickTable(b.dataset.book); showStop(tour.at); }
+  else if(b.hasAttribute('data-walk')){ if(tour.next>=tour.def.stops.length && tVid.duration-tVid.currentTime<.3) endTour(); else playTour(); }
+  else if(b.hasAttribute('data-go3')) goStep(3);
+  else if(b.hasAttribute('data-hire')) openHire();
+  else if(b.hasAttribute('data-again')) { tVid.currentTime=0; tour.next=0; playTour(); }
+  else if(b.dataset.zoneNext){ curZone=+b.dataset.zoneNext; curView=0; renderPlan(); startTour(); }
+});
+tMarks.addEventListener('click',e=>{ const b=e.target.closest('[data-book]'); if(!b) return; const s=tableState(tableInfo(b.dataset.book)); if(s==='free'){ pickTable(b.dataset.book); showStop(tour.at); } else toast(`Table ${b.dataset.book}: ${stateWord(s).toLowerCase()}`); });
+tBar.addEventListener('click',e=>{ const b=e.target.closest('.tick'); if(b) jumpToStop(+b.dataset.stop); });
+$('#tourPlay').addEventListener('click',()=>{
+  if(!tour) return startTour();
+  if(tour.ended){ tour.ended=false; tVid.currentTime=0; tour.next=0; return playTour(); }
+  if(tVid.paused) playTour(); else { tVid.pause(); $('#tourPlay').textContent='▶'; }
+});
+// Photo view (the old photo with markers) as an option
+// (photo view removed: the tour is the way to pick a table)
+$('#toTour').addEventListener('click',()=>{ $('.bk2grid').classList.remove('photomode'); startTour(true); });
+// the old names, used elsewhere: opening an area starts its tour
+function playZoneVid(){ if(!$('.bk2grid').classList.contains('photomode')) startTour(); }
+function endZoneVid(){ tVid.pause(); }
+$('#hireGo').addEventListener('click',()=>openHire());
 $('#viewPrev').addEventListener('click',()=>{ const n=ZONES[curZone].views.length; curView=(curView-1+n)%n; hideTip(true); renderScene(); });
 $('#viewNext').addEventListener('click',()=>{ const n=ZONES[curZone].views.length; curView=(curView+1)%n; hideTip(true); renderScene(); });
 // the list of tables works too
@@ -527,7 +599,7 @@ function goStep(n, quiet){
     li.className = i+1<n ? 'done' : i+1===n ? 'on' : '';
     li.querySelector('button').disabled = i+1>n;   // you can only go back, not skip ahead
   });
-  if(n===2) renderPlan();
+  if(n===2){ renderPlan(); setTimeout(()=>playZoneVid(),350); } else endZoneVid(true);
   if(n===3){ renderTicket(); setTimeout(()=>{ const f=!$('#bName').value?$('#bName'):!$('#bPhone').value?$('#bPhone'):null; f&&f.focus({preventScroll:true}); },50); }
   renderSum();
   const top=$('#bkProg').getBoundingClientRect().top;
@@ -595,8 +667,13 @@ function buildTicker(){
 }
 
 // 3. Lights: big festoon bulbs (class "lights") or tiny fairy lights (class "lights fairy")
+// The string lights are plain SVG with a soft gradient glow (no heavy filters),
+// and they only twinkle while they're on screen, so scrolling stays smooth.
+let lightsIO=null;
 function drawLights(){
-  document.querySelectorAll('.lights').forEach(box=>{
+  if(!lightsIO && 'IntersectionObserver' in window)
+    lightsIO=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('on',e.isIntersecting)));
+  document.querySelectorAll('.lights').forEach((box,bi)=>{
     const fairy=box.classList.contains('fairy');
     const W=box.clientWidth||1200, H=70, swags=Math.max(2,Math.round(W/(fairy?260:420))), sw=W/swags, dip=fairy?40:62;
     let path='M0 8', bulbs='';
@@ -607,11 +684,12 @@ function drawLights(){
       for(let k=1;k<n;k++){
         const t=k/n, x=x0+sw*t, y=(1-t)*(1-t)*8+2*(1-t)*t*dip+t*t*8;
         const delay=((i*7+k*3)%11)*0.37, dur=fairy?(1.6+((k*5+i)%5)*0.5):3.2;
-        if(fairy) bulbs+=`<circle class="fbulb" cx="${x}" cy="${y+3}" r="2.4" style="animation-delay:${delay}s;animation-duration:${dur}s"/>`;
-        else bulbs+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+7}" stroke="#2a2420" stroke-width="2"/><circle class="bulb" cx="${x}" cy="${y+12}" r="4.5" style="animation-delay:${delay}s"/>`;
+        if(fairy) bulbs+=`<g class="fbulb" style="animation-delay:${delay}s;animation-duration:${dur}s"><circle cx="${x}" cy="${y+3}" r="8" fill="url(#lg${bi})"/><circle cx="${x}" cy="${y+3}" r="2.2" fill="#fff1c4"/></g>`;
+        else bulbs+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+7}" stroke="#2a2420" stroke-width="2"/><g class="bulb" style="animation-delay:${delay}s"><circle cx="${x}" cy="${y+12}" r="16" fill="url(#lg${bi})"/><circle cx="${x}" cy="${y+12}" r="4.5" fill="#ffd48a"/></g>`;
       }
     }
-    box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="${fairy?'#6b5a45':'#2a2420'}" stroke-width="${fairy?1:2}"/>${bulbs}</svg>`;
+    box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><radialGradient id="lg${bi}"><stop offset="0" stop-color="#ffbe64" stop-opacity=".75"/><stop offset=".45" stop-color="#ff9a3c" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs><path d="${path}" fill="none" stroke="${fairy?'#6b5a45':'#2a2420'}" stroke-width="${fairy?1:2}"/>${bulbs}</svg>`;
+    if(lightsIO) lightsIO.observe(box); else box.classList.add('on');
   });
 }
 
@@ -623,13 +701,9 @@ function foxPick(){
   const price = it.v ? it.v[0][1] : it.p;
   const label = it.n + (it.v ? ' ('+it.v[0][0]+')' : '');
   const out=$('#pickOut');
-  out.innerHTML = `<span>The Fox says…</span><b></b><span class="desc"></span><br><button class="btn small" type="button">Add to my order · ${R(price)}</button>`;
+  out.innerHTML = `<span>The Fox says…</span><b></b><span class="desc"></span><span class="price">${R(price)}</span>`;
   out.querySelector('b').textContent = label;
   out.querySelector('.desc').textContent = it.d || cat.name;
-  out.querySelector('button').addEventListener('click',()=>{
-    const name = label + (it.c ? ' – '+it.c[0] : '');
-    addToCart(name,price,{itemId:it.id, optionId:it.v?it.v[0][2]:undefined, choice:it.c?it.c[0]:undefined});
-  });
 }
 $('#foxPick').addEventListener('click',foxPick);
 
@@ -647,13 +721,6 @@ $('#lbPrev').addEventListener('click',()=>showLb(lbI-1));
 $('#lbNext').addEventListener('click',()=>showLb(lbI+1));
 $('#lb').addEventListener('click',e=>{ if(e.target.id==='lb') hideLb(); });
 addEventListener('keydown',e=>{ if($('#lb').hidden) return; if(e.key==='Escape') hideLb(); if(e.key==='ArrowLeft') showLb(lbI-1); if(e.key==='ArrowRight') showLb(lbI+1); });
-
-// 6. Floating basket button (shows once something is in the basket)
-function updateFab(n,tot){
-  $('#cartFab').hidden = !n;
-  $('#fabCount').textContent = n;
-  $('#fabTotal').textContent = R(tot);
-}
 
 // 7. Sections fade up as they scroll into view
 if('IntersectionObserver' in window){
@@ -733,7 +800,7 @@ async function loadFromApi(){
       }
     });
     if(food.length){
-      MENU.food=food; MENU.drinks=drinks; MENU.live=true;
+      MENU.food=food; MENU.drinks=drinks; MENU.live=true; renderMsCats();
       renderFood($('#search').value); renderDrinks($('#search').value); renderChips(); spy();
     }
   }catch(e){ console.info('Silver Fox API not reachable, using the built-in menu.'); return; }
@@ -747,48 +814,147 @@ async function loadFromApi(){
   loadAvailability();
 }
 
-// 13. The entrance: scroll from outside, through the front door, into the bar
+// 13. The entrance: real video of walking in the front door, played as you scroll
 {
-  const entry=$('#entry'), outside=$('#outside'), inside=$('#inside'), shade=$('#shade'),
-        outcopy=$('#outcopy'), incopy=$('#incopy'), skip=$('#skipIntro'), outImg=outside.querySelector('img');
-  const DOOR={x:.71,y:.70};   // where the front door is on the entrance photo (71% across, 70% down)
+  const entry=$('#entry'), win=$('#walkWin'), cv=$('#walkCv'), bg=$('#walkBg'), tag=$('#walkTag'),
+        shade=$('#shade'), outcopy=$('#outcopy'), incopy=$('#incopy'), skip=$('#skipIntro');
+  const ctx=cv.getContext('2d'), bctx=bg.getContext('2d');
+  // Sharp 720p frames on bigger screens, a lighter 540p set on phones
+  const FRAMES=110, DIR=(innerWidth>=900 ? 'img/walk' : 'img/walk-m');
+  const SRC=i=>`${DIR}/w${String(i).padStart(3,'0')}.webp`;
   const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
-  const ease=t=>t*t*(3-2*t);                       // smooth start and finish
-  const between=(p,a,b)=>ease(clamp((p-a)/(b-a))); // 0 before a, 1 after b
+  const ease=t=>t*t*(3-2*t);
+  const between=(p,a,b)=>ease(clamp((p-a)/(b-a)));
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  // Zoom towards the door: work out where the door is on screen (the photo is cropped to fill it)
-  function aimAtDoor(){
-    const W=outside.clientWidth, H=outside.clientHeight, w=outImg.naturalWidth||1200, h=outImg.naturalHeight||1600;
-    const k=Math.max(W/w,H/h), ox=(W-w*k)*.5, oy=(H-h*k)*.75;   // matches object-position:50% 75%
-    outside.style.transformOrigin=`${ox+DOOR.x*w*k}px ${oy+DOOR.y*h*k}px`;
+  const wide=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)');
+
+  // Load the frames: a rough pass first (every 8th), then fill in the gaps
+  const imgs=new Array(FRAMES), ready=new Array(FRAMES).fill(false);
+  const order=[]; [8,4,2,1].forEach(step=>{ for(let i=0;i<FRAMES;i+=step) if(!order.includes(i)) order.push(i); });
+  if(!order.includes(FRAMES-1)) order.splice(1,0,FRAMES-1);
+  let next=0, loading=0;
+  function loadMore(){
+    while(loading<6 && next<order.length){
+      const i=order[next++], im=new Image(); loading++;
+      im.decoding='async'; im.src=SRC(i); imgs[i]=im;
+      im.onload=()=>{ ready[i]=true; loading--; if(i===want || !shown) draw(); loadMore(); };
+      im.onerror=()=>{ loading--; loadMore(); };
+    }
   }
+  loadMore();
+
+  // Size the canvas to the screen (sharp on retina, but not more than 2x)
+  function size(){
+    const dpr=Math.min(devicePixelRatio||1,2), r=cv.getBoundingClientRect();
+    cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr); shown=-1; draw();
+  }
+  // Draw the nearest frame that has loaded, cropped to fill like object-fit:cover
+  let want=0, shown=-1;
+  function draw(){
+    let i=want; for(let d=0; d<FRAMES; d++){ if(ready[want-d]){ i=want-d; break; } if(ready[want+d]){ i=want+d; break; } }
+    if(!ready[i] || i===shown) return;
+    shown=i; const im=imgs[i], W=cv.width, H=cv.height, k=Math.max(W/im.naturalWidth,H/im.naturalHeight);
+    const w=im.naturalWidth*k, h=im.naturalHeight*k;
+    ctx.drawImage(im,(W-w)/2,(H-h)/2,w,h);
+    bctx.drawImage(im,0,0,bg.width,bg.height);   // tiny copy, stretched by CSS = a free soft blur
+  }
+
   let ticking=false;
   function frame(){
     ticking=false;
     const r=entry.getBoundingClientRect(), total=r.height-innerHeight;
-    const p=still?1:clamp(-r.top/total);
-    outside.style.transform=`scale(${1+7*between(p,.04,.56)})`;
-    outside.style.opacity=1-between(p,.44,.58);
-    shade.style.opacity=(between(p,.38,.5)-between(p,.52,.66))*.9;
-    outcopy.style.opacity=1-between(p,0,.18);
-    outcopy.style.transform=`translateY(${-120*between(p,0,.25)}px)`;
-    inside.style.opacity=between(p,.48,.64);
-    inside.style.transform=`scale(${1.3-.3*between(p,.48,1)})`;
-    const t=between(p,.66,.84);
-    incopy.style.opacity=t; incopy.style.transform=`translateY(${(1-t)*40}px)`;
+    const p=still?1:clamp(-r.top/total), big=wide.matches;
+    want=Math.round(between(p,0,.72)*(FRAMES-1)); draw();
+    tag.textContent = want<36 ? 'Outside, 6 Pine Road' : want<70 ? 'Through the front door' : 'Inside, at the bar';
+    // the little rail: Street, Front door, The bar
+    const walkP=between(p,0,.72);
+    rail.style.setProperty('--fill',walkP);
+    railBtns.forEach((b,i)=>b.classList.toggle('on', walkP >= +b.dataset.at - .02));
+    rail.style.opacity = 1-between(p,.64,.72); rail.style.pointerEvents = p>.7?'none':'auto';
+    // text: on a phone the opening line leaves quickly so you can see the walk-in
+    const outEnd = big ? .62 : .2;
+    outcopy.style.opacity=1-between(p,outEnd-.18,outEnd);
+    outcopy.style.transform=`translateY(${-40*between(p,outEnd-.18,outEnd)}px)`;
+    shade.style.opacity = big ? 0 : between(p,.68,.86)*.62;
+    const t=between(p,.72,.9);
+    incopy.style.opacity=t; incopy.style.transform=`translateY(${(1-t)*30}px)`;
     incopy.classList.toggle('live',t>.5);
+    tag.style.opacity=1-between(p,.7,.8);
     skip.style.opacity=p>.6?0:1; skip.style.pointerEvents=p>.6?'none':'auto';
   }
   const onScroll=()=>{ if(!ticking){ ticking=true; requestAnimationFrame(frame); } };
   addEventListener('scroll',onScroll,{passive:true});
-  addEventListener('resize',()=>{ aimAtDoor(); onScroll(); });
-  outImg.complete ? aimAtDoor() : outImg.addEventListener('load',aimAtDoor);
+  let rt; addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ size(); frame(); },120); });
   skip.addEventListener('click',()=>{ const r=entry.getBoundingClientRect(); scrollTo({top:scrollY+r.top+r.height-innerHeight,behavior:'smooth'}); });
-  frame();
+  // tap a point on the rail to jump there in the walk-in
+  const rail=$('#walkRail'), railBtns=[...rail.querySelectorAll('button')];
+  rail.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const r=entry.getBoundingClientRect(), total=r.height-innerHeight;
+    // invert the easing roughly: walk progress `at` happens at scroll p = at*.72
+    scrollTo({top:scrollY+r.top+total*(+b.dataset.at*.72)+2,behavior:'smooth'});
+  });
+  size(); frame();
+}
+
+// 14. Video clips (tour reel and Pool Bar): load only when nearly on screen,
+//     play while visible, pause when scrolled away. Keeps the page light and smooth.
+{
+  const vids=[...document.querySelectorAll('.pbvids video[data-src]')];   // the Pool Bar clips play when on screen
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if('IntersectionObserver' in window && !still){
+    const io=new IntersectionObserver(es=>es.forEach(e=>{
+      const v=e.target;
+      if(e.isIntersecting){ if(!v.src) v.src=v.dataset.src; const p=v.play(); p&&p.catch(()=>{}); }
+      else if(!v.paused) v.pause();
+    }),{rootMargin:'120px 0px',threshold:.25});
+    vids.forEach(v=>io.observe(v));
+  }
+}
+
+// 15. "Take a look around": hover to play (computers), tap for the full-screen viewer
+{
+  const cards=[...document.querySelectorAll('.reelcard')];
+  const load=v=>{ if(!v.src) v.src=v.dataset.src; };
+  if(matchMedia('(hover:hover)').matches) cards.forEach(c=>{
+    const v=c.querySelector('video');
+    c.addEventListener('mouseenter',()=>{ load(v); const p=v.play(); p&&p.catch(()=>{}); });
+    c.addEventListener('mouseleave',()=>v.pause());
+  });
+  // the viewer
+  const box=$('#viewer'), vv=$('#viewerVid'); let vi=0;
+  function showClip(i){
+    vi=(i+cards.length)%cards.length; const c=cards[vi], v=c.querySelector('video');
+    vv.poster=v.poster; vv.src=v.dataset.src; const p=vv.play(); p&&p.catch(()=>{});
+    $('#viewerTitle').textContent=c.querySelector('b').textContent;
+    $('#viewerSub').textContent=c.querySelector('figcaption span').textContent;
+    $('#viewerDots').innerHTML=cards.map((_,k)=>`<i class="${k===vi?'on':''}"></i>`).join('');
+    $('#viewerHire').hidden=!c.classList.contains('more');
+  }
+  function openViewer(i){ box.hidden=false; document.documentElement.classList.add('noscroll'); showClip(i); $('#viewerClose').focus(); }
+  function closeViewer(){ box.hidden=true; vv.pause(); vv.removeAttribute('src'); vv.load(); document.documentElement.classList.remove('noscroll'); }
+  cards.forEach((c,i)=>c.addEventListener('click',e=>{ e.preventDefault(); cards.forEach(x=>x.querySelector('video').pause()); openViewer(i); }));
+  $('#viewerClose').addEventListener('click',closeViewer);
+  $('#viewerPrev').addEventListener('click',()=>showClip(vi-1));
+  $('#viewerNext').addEventListener('click',()=>showClip(vi+1));
+  $('#viewerHire').addEventListener('click',()=>{ closeViewer(); openHire(); });
+  box.addEventListener('click',e=>{ if(e.target===box) closeViewer(); });
+  addEventListener('keydown',e=>{ if(box.hidden) return; if(e.key==='Escape') closeViewer(); if(e.key==='ArrowLeft') showClip(vi-1); if(e.key==='ArrowRight') showClip(vi+1); });
+  // swipe left / right on phones
+  let sx=null; box.addEventListener('touchstart',e=>{ sx=e.touches[0].clientX; },{passive:true});
+  box.addEventListener('touchend',e=>{ if(sx===null) return; const dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>50) showClip(vi+(dx<0?1:-1)); sx=null; });
+  vv.addEventListener('ended',()=>showClip(vi+1));   // plays through them all, like stories
+}
+// 16. The walk-in window leans gently towards the mouse (computers only)
+if(matchMedia('(hover:hover) and (min-width:900px)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches){
+  const win=$('#walkWin'); let raf=0, mx=0, my=0;
+  $('#entry').addEventListener('pointermove',e=>{ mx=e.clientX/innerWidth-.5; my=e.clientY/innerHeight-.5;
+    if(!raf) raf=requestAnimationFrame(()=>{ raf=0; win.style.transform=`translateY(-50%) perspective(1200px) rotateY(${mx*-6}deg) rotateX(${my*4}deg)`; }); });
+  $('#entry').addEventListener('pointerleave',()=>{ win.style.transform=''; });
 }
 
 greeting(); buildTicker(); drawLights();
 let lightsT; addEventListener('resize',()=>{ clearTimeout(lightsT); lightsT=setTimeout(drawLights,200); });
 
-fillTimes(); renderPlan(); renderFood(); renderDrinks(); renderChips(); renderCart(); spy(); loadFromApi();
+fillTimes(); renderPlan(); renderFood(); renderDrinks(); renderChips(); spy(); loadFromApi();
 }

@@ -38,9 +38,10 @@
     company: "These are our regulars. Good food, good company — that's the whole secret.",
     food:    "Hungry yet? Wait till you see the menu.",
     specials:"Can't decide? Ask me to pick for you. I'm very wise. And a bit greedy.",
-    menu:    "Tap a category to open it. I've folded the menu up so you don't have to scroll forever.",
-    book:    "Booking is 3 quick steps: pick a day, tap a table, add your name. Easy.",
-    order:   "Ordering food for collection? We'll WhatsApp you to confirm before the kitchen starts.",
+    menu:    "Hungry? Tap a category to open the menu. It pops up, so you won't lose your place.",
+    tour:    "Have a little look around before you visit. Those are real clips from this week.",
+    poolbar: "Got a party coming up? The Pool Bar side can be all yours. Ask Lee & Duncan.",
+    book:    "Pick a day, watch the walk-through of each area, then tap the table you like.",
     visit:   "6 Pine Road. Look for the silver fox on the sign. That's me. Handsome, right?"
   };
   const said = new Set();
@@ -73,6 +74,10 @@
     clock.innerHTML = `<span class="hh">${t}</span> Is it happy hour? <b>Yes.</b> It always is.`;
   };
   tick(); setInterval(tick, 20000);
+
+  /* ---------- On phones, step aside while you book (the booking buttons sit at the bottom) ---------- */
+  const bookSec=document.getElementById('book');
+  if(bookSec) new IntersectionObserver(es=>es.forEach(en=>guide.classList.toggle('away', en.isIntersecting && small())),{threshold:.15}).observe(bookSec);
 
   /* ---------- 5. First hello ---------- */
   setTimeout(() => { if (!said.size && !small()) speak("Hello! I'm the Silver Fox. Click me any time for a tip.", 6000); }, 2500);

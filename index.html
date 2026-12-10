@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Silver Fox Pub &amp; Grill</title>
-<meta name="description" content="The Silver Fox Pub & Grill, 6 Pine Road, Nelson Mandela Bay. Steaks, ribs, burgers, pizza and cold beers. Book a table or order for collection.">
+<meta name="description" content="The Silver Fox Pub & Grill, 6 Pine Road, Nelson Mandela Bay. Steaks, ribs, burgers, pizza and cold beers. Book a table online.">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,9 +16,9 @@
 <body>
 <header id="hdr">
   <div class="nav">
-    <a class="brand" href="#top"><img src="img/logo.png" alt="">Silver Fox</a>
+    <a class="brand" href="#top"><img src="img/logo-sm.png" alt="">Silver Fox</a>
     <nav aria-label="Main">
-      <a href="#about">About</a><a href="#company">Gallery</a><a href="#menu">Menu</a><a href="#book">Book</a><a href="#order" class="cartbtn">Order<b id="cartCount">0</b></a><a href="#visit">Find us</a>
+      <a href="#about">About</a><a href="#company">Gallery</a><a href="#menu">Menu</a><a href="#poolbar">Pool Bar</a><a href="#book">Book</a><a href="#visit">Find us</a>
     </nav>
     <button class="mode" id="modeBtn" type="button" aria-label="Switch to light mode">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>
@@ -31,8 +31,12 @@
 <!-- ===== The entrance: start outside, scroll through the front door into the bar ===== -->
 <section class="entry" id="entry" aria-label="Welcome to the Silver Fox">
   <div class="stage" id="stage">
-    <div class="layer inside" id="inside"><img src="img/s-bar-inside.jpg" alt="Inside the Silver Fox: the bar with its big gear wheel and copper lights"></div>
-    <div class="layer outside" id="outside"><img src="img/s-entrance.jpg" alt="The Silver Fox entrance with its sign: Where every hour is happy hour"></div>
+    <!-- the walk-in: real video frames, played as you scroll (see app.js part 13) -->
+    <canvas class="walkbg" id="walkBg" width="24" height="43" aria-hidden="true"></canvas>
+    <div class="walkwin" id="walkWin">
+      <canvas id="walkCv" role="img" aria-label="Walking in through the front door of the Silver Fox and up to the bar"></canvas>
+      <span class="walktag" id="walkTag">Outside, 6 Pine Road</span>
+    </div>
     <div class="shade" id="shade"></div>
     <div class="lights hero-lights" aria-hidden="true"></div>
 
@@ -44,13 +48,12 @@
 
     <div class="hero incopy" id="incopy">
   <div class="wrap">
-    <img class="logo rise" src="img/logo.png" alt="Silver Fox Pub & Grill logo">
+    <img class="logo rise" src="img/logo-sm.png" alt="Silver Fox Pub & Grill logo">
     <h2 class="h1like rise"><span id="greet">Welcome to</span>The Silver Fox Pub &amp; Grill</h2>
     <p class="rise">Come on in, pull up a chair and make yourself at home. The beer is cold, the grill is hot, and whether it's your first visit or your fiftieth, Lee, Duncan and the whole team will greet you like family.</p>
     <div class="cta rise">
       <a class="btn" href="#book">Book a table</a>
-      <a class="btn ghost" href="#order">Order for collection</a>
-      <a class="btn ghost" href="#menu">See the menu</a>
+      <a class="btn ghost" href="#tour">Take a look around</a>
     </div>
     <div class="pills rise">
       <span class="pill"><span class="dot" id="openDot"></span><span id="openText">Open today</span></span>
@@ -60,6 +63,11 @@
   </div>
       <div class="neon" aria-hidden="true"><span>Good drinks</span><span>good company</span></div>
     </div>
+    <nav class="walkrail" id="walkRail" aria-label="Jump to a point in the walk-in">
+      <button type="button" data-at="0"><i></i><span>The street</span></button>
+      <button type="button" data-at=".45"><i></i><span>Front door</span></button>
+      <button type="button" data-at="1"><i></i><span>The bar</span></button>
+    </nav>
     <button class="skip" id="skipIntro" type="button">Skip the walk in ↓</button>
   </div>
 </section>
@@ -88,6 +96,19 @@
       <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h10v16H6zM16 8h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg><h3>Cold ones on tap</h3><p>Draught on tap, brandy specials and our Fox Tails cocktails.</p></div>
       <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><h3>Music &amp; the big game</h3><p>Live music, theme nights and big matches on screen.</p></div>
       <div class="feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg><h3>Little Foxes welcome</h3><p>Kiddies meals, and the venue is wheelchair accessible.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tour" id="tour">
+  <div class="wrap">
+    <div class="head"><div><h2>Take a look around</h2><p class="lead">No filters, no fancy edits. Just the Fox, as you'll find it when you walk in. Tap a clip to watch it full screen.</p></div></div>
+    <div class="reel" id="reel">
+      <figure class="reelcard"><video muted loop playsinline preload="none" poster="vid/bar.jpg" data-src="vid/bar.mp4"></video><span class="playhint" aria-hidden="true">▶</span><figcaption><b>The bar</b><span>Cold beers, big screens</span></figcaption></figure>
+      <figure class="reelcard"><video muted loop playsinline preload="none" poster="vid/canopy.jpg" data-src="vid/canopy.mp4"></video><span class="playhint" aria-hidden="true">▶</span><figcaption><b>Under the canopy</b><span>Fresh air &amp; long tables</span></figcaption></figure>
+      <figure class="reelcard"><video muted loop playsinline preload="none" poster="vid/skylight.jpg" data-src="vid/skylight.mp4"></video><span class="playhint" aria-hidden="true">▶</span><figcaption><b>The skylight room</b><span>Light, airy &amp; social</span></figcaption></figure>
+      <figure class="reelcard"><video muted loop playsinline preload="none" poster="vid/wheelroom.jpg" data-src="vid/wheelroom.mp4"></video><span class="playhint" aria-hidden="true">▶</span><figcaption><b>Inside seating</b><span>Room for the whole family</span></figcaption></figure>
+      <a class="reelcard more" href="#poolbar"><video muted loop playsinline preload="none" poster="vid/games.jpg" data-src="vid/games.mp4"></video><span class="playhint" aria-hidden="true">▶</span><figcaption><b>The Pool Bar side</b><span>Hire it for your party →</span></figcaption></a>
     </div>
   </div>
 </section>
@@ -156,32 +177,82 @@
   </div>
 </section>
 
-<section id="menu" class="woodhall">
-  <div class="lights" aria-hidden="true"></div>
+<section id="menu" class="menustrip">
   <div class="wrap">
-    <div class="head">
-      <div><h2>Explore our menu</h2><p class="lead">Pub classics, done properly. Open a category to see what's cooking, add food to your order for collection, or just have a browse before you visit.</p></div>
+    <div class="mstext">
+      <p class="kicker">The menu</p>
+      <h2>Pub classics, done properly</h2>
+      <p>Hearty breakfasts, platters, burgers, pizzas, grills and a full bar. Have a look before you come in.</p>
     </div>
-    <div class="menulayout">
-      <!-- the big photo changes with the category you open or hover over -->
-      <figure class="menuvis" id="menuVis" aria-hidden="true">
-        <img class="on" id="mvA" src="img/s-bar-inside.jpg" alt="">
-        <img id="mvB" alt="">
-        <figcaption><b id="mvTitle">Explore our menu</b><span id="mvNote">Open a category to see the dishes. Tap “Add” to order for collection.</span></figcaption>
-      </figure>
-      <div class="menuright">
-        <div class="tools">
-          <div class="tabs" role="tablist">
-            <button class="tab" role="tab" aria-selected="true" data-tab="food">Food</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="drinks">Drinks</button>
-          </div>
-          <input class="search" id="search" type="search" placeholder="Search, e.g. ribs" aria-label="Search the menu">
-        </div>
-        <div class="chips" id="chips" hidden></div>
-        <div id="foodPane"></div>
-        <div id="drinksPane" hidden></div>
-        <p class="foot">Ask your waitron for our in-house chilli sauce. Prices in South African Rand and may change.</p>
+    <div class="msside">
+      <div class="mscats" id="msCats"></div>
+      <div class="msbtns">
+        <button class="btn" type="button" data-openmenu="food">See the food menu</button>
+        <button class="btn ghost" type="button" data-openmenu="drinks">Drinks</button>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- The full menu opens in this pop-up, so it never takes over the page -->
+<dialog class="menudlg" id="menuDlg" aria-label="Our menu">
+  <div class="mdhead">
+    <h2>Our menu</h2>
+    <button class="mdclose" type="button" id="menuClose" aria-label="Close the menu">×</button>
+    <div class="tools">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true" data-tab="food">Food</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="drinks">Drinks</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Search, e.g. ribs" aria-label="Search the menu">
+    </div>
+  </div>
+  <div class="mdbody woodhall">
+    <div class="chips" id="chips" hidden></div>
+    <div id="foodPane"></div>
+    <div id="drinksPane" hidden></div>
+    <p class="foot">Ask your waitron for our in-house chilli sauce. Prices in South African Rand and may change.</p>
+  </div>
+</dialog>
+
+<section class="poolbar" id="poolbar">
+  <div class="wrap">
+    <div class="pbvids">
+      <figure class="pbv big"><video muted loop playsinline preload="none" poster="vid/patio.jpg" data-src="vid/patio.mp4"></video><figcaption>Pool on the covered patio</figcaption></figure>
+      <figure class="pbv"><video muted loop playsinline preload="none" poster="vid/lounge.jpg" data-src="vid/lounge.mp4"></video><figcaption>The lounge corner</figcaption></figure>
+      <figure class="pbv"><video muted loop playsinline preload="none" poster="vid/poolroom.jpg" data-src="vid/poolroom.mp4"></video><figcaption>The pool room</figcaption></figure>
+    </div>
+    <div class="pbcopy">
+      <p class="kicker">Venue hire</p>
+      <h2>Make the Pool Bar side yours</h2>
+      <p class="lead">Our Pool Bar side has its own bar, pool tables, a cosy lounge corner and a covered patio. Hire the whole side for your celebration, and we'll look after the drinks and the food.</p>
+      <ul class="pbperks">
+        <li><b>Birthdays &amp; celebrations</b><span>Your own space, your own bar</span></li>
+        <li><b>Year-end &amp; work functions</b><span>Team socials with a game of pool</span></li>
+        <li><b>Sports days &amp; watch parties</b><span>Bring the crew for the big match</span></li>
+        <li><b>Food from our kitchen</b><span>Platters and pub classics for your guests</span></li>
+      </ul>
+      <div class="pbctas">
+        <button class="btn" type="button" id="hireOpen" aria-expanded="false" aria-controls="hireForm">Enquire about hiring</button>
+        <a class="btn ghost" href="https://wa.me/27678783063">WhatsApp us</a>
+      </div>
+      <form class="panel hireform" id="hireForm" hidden novalidate>
+        <h3>Tell us about your event</h3>
+        <div class="row2">
+          <div class="field"><label for="hOccasion">What's the occasion?</label>
+            <select id="hOccasion"><option>Birthday</option><option>Year-end function</option><option>Work or team social</option><option>Sports day or watch party</option><option>Other celebration</option></select></div>
+          <div class="field"><label for="hDate">Date <span class="hint">(if you know it)</span></label><input id="hDate" type="date"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="hGuests">Roughly how many guests?</label><input id="hGuests" type="number" min="1" inputmode="numeric" placeholder="e.g. 30"></div>
+          <div class="field"><label for="hName">Your name</label><input id="hName" autocomplete="name" required></div>
+        </div>
+        <div class="field"><label for="hPhone">Cellphone number</label><input id="hPhone" type="tel" autocomplete="tel" placeholder="e.g. 082 123 4567" required></div>
+        <div class="field"><label for="hNote">Anything else? <span class="hint">(optional)</span></label><textarea id="hNote" rows="2" placeholder="Times, food, decorations, music…"></textarea></div>
+        <button class="btn" type="submit">Send enquiry</button>
+        <p class="hint">No payment now. We'll get back to you with availability and options.</p>
+        <div class="confirm" id="hConfirm"></div>
+      </form>
     </div>
   </div>
 </section>
@@ -234,16 +305,40 @@
       <div class="bkstep" data-step="2" hidden>
         <div class="bkstephead">
           <h3 class="bktitle">Pick your table</h3>
-          <p class="hint">Tables that are too small for your group or already booked are greyed out.</p>
+          <p class="hint">Walk through each area. The video stops at every table so you can book it.</p>
         </div>
         <div class="bk2grid">
+        <!-- THE VIDEO TOUR: walks through the area and stops at each table (see app.js "Video tour") -->
+        <div class="tourwrap" id="tourWrap">
+          <div class="tourstage" id="tourStage">
+            <video id="tourVid" muted playsinline preload="none" aria-label="Video walking through this area of the pub"></video>
+            <div class="tourmarks" id="tourMarks"></div>
+            <div class="tourtop">
+              <span class="tourcap" id="tourCap"></span>
+              <button type="button" class="tourbtn" id="tourPlay" aria-label="Pause">❚❚</button>
+            </div>
+            <div class="tourcard" id="tourCard" aria-live="polite" hidden></div>
+            <div class="tourbar" id="tourBar"><i id="tourProg"></i></div>
+          </div>
+          <div class="tourunder">
+            <span class="hint" id="tourHint">The video stops at each table. Book the one you like, or keep walking.</span>
+            
+          </div>
+        </div>
         <div class="scene" id="scene">
           <div class="frame3d" id="frame3d">
             <img class="sceneimg on" id="sceneA" alt="">
             <img class="sceneimg" id="sceneB" alt="">
             <div class="spots" id="spots"></div>
+            <video class="zonevid" id="zoneVid" muted playsinline preload="none" aria-label="Short video walking through this area"></video>
+            <div class="vidui" aria-live="polite">
+              <span class="vidcap" id="vidCap"></span>
+              <button type="button" class="vidskip" id="vidSkip">Show me the tables →</button>
+              <div class="vidbar"><i id="vidProg"></i></div>
+            </div>
             <div class="scenecap">
-              <div><b id="sceneTitle"></b><span id="sceneSub"></span></div>
+              <div><b id="sceneTitle"></b><span id="sceneSub"></span>
+                <button type="button" class="replay" id="replayWalk">▶ Walk-through</button></div>
               <div class="viewnav" id="viewNav">
                 <button type="button" class="vbtn" id="viewPrev" aria-label="Previous photo">‹</button>
                 <span id="viewLabel"></span>
@@ -251,13 +346,19 @@
               </div>
             </div>
             <div class="tip" id="tableTip" role="dialog" aria-live="polite" hidden></div>
+            <div class="hirecard" id="hireCard" hidden>
+              <b>The Pool Bar side is for private hire</b>
+              <span>Book the whole side for your party or function: pool tables, the lounge and its own bar.</span>
+              <button type="button" class="btn" id="hireGo">Ask about hiring it →</button>
+            </div>
           </div>
           <div class="legend sceneLegend"><span><i class="lg free"></i>Free</span><span><i class="lg sel"></i>Your pick</span><span><i class="lg small"></i>Too small</span><span><i class="lg taken"></i>Booked</span></div>
+          <p class="tourunder"><button type="button" class="linkbtn" id="toTour">▶ Back to the video tour</button></p>
         </div>
           <aside class="bk2side">
             <p class="flabel">1. Choose an area</p>
             <div class="zonetabs" id="zoneTabs" role="tablist" aria-label="Areas of the pub"></div>
-            <p class="flabel">2. Tap a table in the photo</p>
+            <p class="flabel">2. Book a table from the tour</p>
             <div class="ticket mini" id="picked2"></div>
             <details class="alltables">
               <summary>Prefer a list? See all tables</summary>
@@ -291,32 +392,6 @@
   </div>
 </section>
 
-<section id="order" class="glow" style="--gx:15%;--gy:20%">
-  <div class="wrap">
-    <div class="head">
-      <div><h2>Order for collection</h2><p class="lead">Build your order from the menu, choose a collection time and send it straight to us. The kitchen closes at 21:00, and we're not doing delivery just yet.</p></div>
-    </div>
-    <div class="ordergrid">
-      <div class="how">
-        <div><b>Pick your food</b><br>Tap “Add” on anything in the menu.</div>
-        <div><b>Choose a collection time</b><br>Let us know when you'll pop in, and we'll have it hot and ready.</div>
-        <div><b>Send it to us</b><br>Your order goes to the Silver Fox on WhatsApp. We'll reply to confirm, and you pay when you collect.</div>
-      </div>
-      <form class="panel" id="orderForm" novalidate>
-        <h3>Your order</h3>
-        <div id="cart"></div>
-        <div class="total"><span>Total</span><span id="cartTotal">R0</span></div>
-        <div class="field"><label for="oTime">Collection time (today)</label><select id="oTime"></select></div>
-        <div class="field"><label for="oName">Your name</label><input id="oName" autocomplete="name"></div>
-        <div class="field"><label for="oPhone">Cellphone number</label><input id="oPhone" type="tel" autocomplete="tel"></div>
-        <div class="field"><label for="oNote">Notes <span class="hint">(pizza toppings, sauces, allergies)</span></label><textarea id="oNote" rows="2"></textarea></div>
-        <button class="btn" type="submit" style="width:100%" id="oSubmit">Review &amp; send order</button>
-        <div class="confirm" id="oConfirm"></div>
-      </form>
-    </div>
-  </div>
-</section>
-
 <section class="visit" id="visit">
   <div class="lights fairy" aria-hidden="true"></div>
   <div class="wrap">
@@ -338,7 +413,7 @@
 </main>
 
 <footer>
-  <img src="img/logo.png" alt="">
+  <img src="img/logo-sm.png" alt="" loading="lazy">
   <div>The Silver Fox Pub &amp; Grill · Good drinks, good company</div>
   <div>© <span id="yr"></span> The Silver Fox · Please drink responsibly. Not for sale to persons under the age of 18.</div>
 </footer>
@@ -348,22 +423,18 @@
   <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
   <button class="lbn next" id="lbNext" type="button" aria-label="Next photo">›</button>
 </div>
-<!-- Basket: floating button + slide-out drawer -->
-<button class="cartfab" id="cartFab" type="button" aria-label="Open your order" hidden>
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-  <span class="cnt" id="fabCount">0</span><span id="fabTotal">R0</span>
-</button>
-<div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="drawer" aria-label="Your order" aria-hidden="true">
-  <div class="dhead"><h3>Your order</h3><button class="dclose" id="drawerClose" type="button" aria-label="Close your order">×</button></div>
-  <p class="dnote">Food only. Drinks are ordered at the bar.</p>
-  <div class="dlist" id="dlist"></div>
-  <div class="dfoot">
-    <div class="total"><span>Total</span><span id="dTotal">R0</span></div>
-    <a class="btn" id="checkout" href="#order">Checkout</a>
-    <button class="btn ghost" id="keepBrowsing" type="button">Keep browsing</button>
+<!-- full-screen clip viewer for "Take a look around" -->
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="Video tour">
+  <div class="vwbox">
+    <video id="viewerVid" muted playsinline></video>
+    <div class="vwdots" id="viewerDots"></div>
+    <button class="vwclose" id="viewerClose" type="button" aria-label="Close">×</button>
+    <button class="vwnav prev" id="viewerPrev" type="button" aria-label="Previous clip">‹</button>
+    <button class="vwnav next" id="viewerNext" type="button" aria-label="Next clip">›</button>
+    <div class="vwcap"><b id="viewerTitle"></b><span id="viewerSub"></span>
+      <button class="btn" type="button" id="viewerHire" hidden>Ask about hiring it</button></div>
   </div>
-</aside>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
 
